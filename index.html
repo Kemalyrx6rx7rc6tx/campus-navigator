@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Campus Navigator</title>
 <meta name="claude:search" content="Мобильный навигатор по учебно-лабораторному корпусу Военмеха (УЛК): карта пяти этажей, поиск аудитории по номеру или названию и маршрут между этажами. Начальную точку и цель можно выбрать касанием на карте, описание пути скрывается, есть режим без лестниц. Главный корпус (ГК) в разработке. Похоже на indoor-карту здания.">
+<meta name="cn-version" content="5">
 <meta name="theme-color" content="#0D2242">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -53,17 +54,17 @@ header b{flex:1;font-size:18px;font-weight:800;line-height:1.1}
 .fl{font-size:14px;font-weight:700;color:var(--brand);white-space:nowrap}
 #map{grid-area:map;position:relative;overflow:hidden;touch-action:none}
 #svg{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
-#floors{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:2px;background:var(--card);border-radius:14px;padding:4px;box-shadow:0 4px 16px rgba(13,34,66,.2)}
+#floors{position:absolute;right:10px;top:8px;display:flex;gap:2px;background:var(--card);border-radius:14px;padding:4px;box-shadow:0 4px 16px rgba(13,34,66,.2)}
 #floors button{width:42px;height:42px;border-radius:10px;font-weight:800;font-size:17px;position:relative}
 #floors button.on{background:var(--fill);color:#fff}
 #floors button.r::after{content:"";position:absolute;right:5px;top:5px;width:8px;height:8px;border-radius:50%;background:var(--pin)}
-#ftag{position:absolute;left:14px;top:10px;font-weight:800;font-size:22px;line-height:1.1;pointer-events:none;text-shadow:0 0 6px var(--bg),0 0 6px var(--bg)}
+#ftag{position:absolute;left:14px;top:20px;font-weight:800;font-size:22px;line-height:1.1;pointer-events:none;text-shadow:0 0 6px var(--bg),0 0 6px var(--bg)}
 .mb{position:absolute;display:flex;gap:6px;left:10px;bottom:10px}
 .mb button{height:44px;min-width:44px;padding:0 12px;border-radius:12px;background:var(--card);box-shadow:0 3px 12px rgba(13,34,66,.2);font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;gap:7px}
 .mb svg{width:20px;height:20px}
 .mb button[aria-pressed=true]{background:var(--fill);color:#fff}
 #next{position:absolute;right:10px;bottom:10px;height:44px;padding:0 15px;border-radius:12px;background:#C93A1C;color:#fff;font-weight:800;font-size:15px;box-shadow:0 4px 14px rgba(13,34,66,.3)}
-#hint{position:absolute;left:10px;right:66px;top:10px;background:var(--fill);color:#fff;border-radius:14px;padding:9px 9px 9px 14px;display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;line-height:1.25;box-shadow:0 6px 20px rgba(13,34,66,.35)}
+#hint{position:absolute;z-index:2;left:10px;right:10px;bottom:8px;background:var(--fill);color:#fff;border-radius:14px;padding:9px 9px 9px 14px;display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;line-height:1.25;box-shadow:0 6px 20px rgba(13,34,66,.35)}
 #hint span{flex:1}
 #hint button{height:40px;padding:0 12px;border-radius:10px;background:rgba(255,255,255,.2);font-weight:800}
 #toast{position:absolute;left:50%;bottom:66px;transform:translateX(-50%);background:var(--navy);color:#fff;border-radius:12px;padding:10px 14px;font-size:15px;font-weight:600;width:max-content;max-width:88%;box-shadow:0 6px 20px rgba(0,0,0,.3)}
@@ -148,6 +149,9 @@ svg text{font-family:"Nunito Sans",system-ui,sans-serif;pointer-events:none;font
 
 <script>
 {
+const VER=document.querySelector('meta[name=cn-version]').content;
+// Telegram держит старую страницу в памяти: сверяемся с сайтом и при новой версии открываем её
+if(/github\.io$/.test(location.host))fetch(location.pathname+'?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const v=(/cn-version" content="(\d+)/.exec(t)||[])[1];if(v&&+v>+VER&&!location.search.includes('v='+v))location.replace(location.pathname+'?v='+v+location.hash)}).catch(()=>{});
 const CAT={A:['Факультет А','#A5E3F5'],O:['Факультет О','#C3EFD3'],E:['Факультет Е','#FBC4C4'],P:['Факультет Р','#FBC965'],I:['Факультет И','#C4B5FA'],K:['Китайский проект','#F88A7E'],D:['Деканат Р','#66DDE8'],L:['Библиотека','#7FB8EA'],adm:['Общие помещения','#FBE9AE'],in:['Вход','#0377C8'],wc:['Туалет','#E5BCEB'],st:['Лестница','#3B4254'],lift:['Лифт','#B92BD0'],x:['Аудитория','var(--rx)'],g:['Служебное помещение','var(--sv)']};
 const FL=[1,2,3,4,5];
 
@@ -267,6 +271,9 @@ for(let f=1;f<5;f++){
   link(f+':lift',(f+1)+':lift',32,'lift');
 }
 link('1:enter','1:enter2',900,'out');
+// карта повёрнута на 90° по часовой: длинное крыло лежит горизонтально
+const rot=q=>{const x=q.x;q.x=-q.y-(q.h||0);q.y=x;if(q.w!==undefined)[q.w,q.h]=[q.h,q.w]};
+for(const n of Object.values(N))rot(n);for(const f of FL)cells[f].forEach(rot);
 const PL=[];for(const f of FL)for(const c of cells[f])if(c.nid&&!/^(st|lift|wc)/.test(c.key))PL.push(c);
 
 function dijkstra(src,goal,acc){
@@ -339,20 +346,26 @@ function go(f){
 }
 function nearest(cat){const r=dijkstra(S.from.id,n=>n.cell&&n.cell.cat===cat,S.acc);if(r){S.to=r.path[r.path.length-1];go()}else toast('Без лестниц до туалета отсюда не дойти')}
 function setFloor(f){S.floor=f;draw();view();if(S.route)sheet()}
-function setPick(on){S.pick=on;$('hint').hidden=!on;$('ftag').hidden=on;$('pickb').setAttribute('aria-pressed',on);draw()}
+function setPick(on){S.pick=on;$('hint').hidden=!on;$('pickb').setAttribute('aria-pressed',on);draw()}
 
 // ---------- карта ----------
 const box=f=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const q of cells[f]){a=Math.min(a,q.x);b=Math.min(b,q.y);c=Math.max(c,q.x+q.w);d=Math.max(d,q.y+q.h)}return [a,b,c,d]};
+// ширина слова в долях размера шрифта
+const mc=document.createElement('canvas').getContext('2d');let ems={};
+const em=t=>{if(!ems[t]){mc.font='800 100px "Nunito Sans",system-ui,sans-serif';ems[t]=mc.measureText(t).width/100}return ems[t]};
+document.fonts?.ready.then(()=>{ems={};draw()});
 function label(c){
   if(!c.label)return '';
-  const l=c.label==='ЦНТТС'?36:0; // слева в этом блоке лестница
-  const cx=c.x+l+(c.w-l)/2,cy=c.y+c.h/2,ws=c.label.split(' '),n=Math.max(...ws.map(s=>s.length)),rot=c.w<c.h&&c.w<n*6.2&&ws.length===1;
-  const [w,h]=rot?[c.h,c.w]:[c.w-l,c.h],fs=Math.min(15,(w-4)/(n*.6),(h-1)/(ws.length*1.02));
+  // отступы там, где часть помещения закрыта лестницей или лифтом: слева, сверху, справа
+  const [il,it,ir]=c.label==='ЦНТТС'?[0,36,0]:c.key==='wcL'?[0,0,15]:c.f===4&&/^43[35]$/.test(c.label)?[9,0,0]:[0,0,0];
+  const cx=c.x+il+(c.w-il-ir)/2,cy=c.y+it+(c.h-it)/2,ws=c.label.split(' '),n=Math.max(...ws.map(em));
+  // горизонтально, если выходит читаемо; боком, только когда иначе было бы слишком мелко
+  const size=(w,h)=>Math.min(16,(w-4)/n,(h-1)/(ws.length*1.02)),fh=size(c.w-il-ir,c.h-it),fv=size(c.h-it,c.w-il-ir),rot=fh<8&&fv>fh*1.2,fs=rot?fv:fh;
   const col=/^(st|in|lift)$/.test(c.cat)?'#fff':c.cat==='x'?'var(--rxt)':'#0D2242';
   return `<text ${rot?`transform="rotate(-90 ${cx} ${cy})"`:''} text-anchor="middle" font-size="${fs.toFixed(1)}" fill="${col}">${ws.map((s,i)=>`<tspan x="${cx}" y="${(cy+fs*(.35+i-(ws.length-1)/2)).toFixed(1)}">${esc(s)}</tspan>`).join('')}</text>`;
 }
 function draw(){
-  const f=S.floor,o=[],end=f===5?596:588,R=(b0,b1,a0,a1)=>`M${Xb(b0)} ${Ya(a0)}H${Xb(b1)}V${Ya(a1)}H${Xb(b0)}Z`;
+  const f=S.floor,o=[],end=f===5?596:588,R=(b0,b1,a0,a1)=>`M${-Ya(a1)} ${Xb(b0)}H${-Ya(a0)}V${Xb(b1)}H${-Ya(a1)}Z`;
   let d=R(0,66,0,end)+R(0,468,0,66);
   if(f>1&&f<5)d+=R(8,58,end,705);
   d+=f===1?R(468,540,-65,66)+R(468,540,-131,-106)+R(66,142,190,305):f===5?R(468,540,-38,66):R(468,540,-131,66);
@@ -375,15 +388,16 @@ function draw(){
   if(S.to&&S.to.f===f)m+=mk(S.to,'<path d="M0 2C-7-7-13-12-13-19a13 13 0 0 1 26 0C13-12 7-7 0 2Z" fill="#F0492A" stroke="#fff" stroke-width="2"/><circle cy="-19" r="4.5" fill="#fff"/>');
   svg.innerHTML=o.join('')+m;
   const rf=S.route?S.route.seq:[];
-  $('floors').innerHTML=[...FL].reverse().map(i=>`<button data-f="${i}" class="${i===f?'on':rf.includes(i)?'r':''}" aria-label="${i} этаж">${i}</button>`).join('');
+  $('floors').innerHTML=FL.map(i=>`<button data-f="${i}" class="${i===f?'on':rf.includes(i)?'r':''}" aria-label="${i} этаж">${i}</button>`).join('');
   $('ftag').textContent=f+' этаж';
   const q=S.route?S.route.seq:[],i=q.lastIndexOf(f),nx=i>=0&&i<q.length-1?q[i+1]:null;
   $('next').hidden=!nx||S.pick;if(nx){$('next').textContent='Дальше: '+nx+' этаж';$('next').dataset.f=nx}
   apply();
 }
+const IN={l:12,t:66,r:12,b:64},KMAX=2.4; // место под кнопки вокруг карты
 function fit(x0,y0,x1,y1){
   const r=$('map').getBoundingClientRect();if(!r.width||!r.height)return;
-  const L=14,T=44,uw=Math.max(60,r.width-L-68),uh=Math.max(60,r.height-T-66);
+  const L=IN.l,T=IN.t,uw=Math.max(60,r.width-L-IN.r),uh=Math.max(60,r.height-T-IN.b);
   const k=Math.min(2,uw/(x1-x0),uh/(y1-y0));
   S.vb={x:(x0+x1)/2-(L+uw/2)/k,y:(y0+y1)/2-(T+uh/2)/k,w:r.width/k,h:r.height/k};apply();
 }
@@ -392,18 +406,25 @@ function view(all){
   if(!p.length)return fit(...box(S.floor));
   const X=p.map(n=>n.x),Y=p.map(n=>n.y),q=46;fit(Math.min(...X)-q,Math.min(...Y)-q,Math.max(...X)+q,Math.max(...Y)+q);
 }
-// карта всегда на экране: мельче целого этажа не бывает, края не отрываются от рамки
-const IN={l:14,t:44,r:68,b:66},KMAX=2.4;
+// размер берём у блока карты: у svg в WebKit (iPhone) clientWidth ненадёжен
+const mapEl=$('map');
+// мельче целого этажа не бывает; сдвинуть можно, пока крайнее крыло не дойдёт до середины экрана
 function clamp(){
-  const w=svg.clientWidth,h=svg.clientHeight;if(!w||!h)return;
+  const w=mapEl.clientWidth,h=mapEl.clientHeight;if(!w||!h)return;
   const b=box(S.floor),uw=Math.max(60,w-IN.l-IN.r),uh=Math.max(60,h-IN.t-IN.b),k0=Math.min(uw/(b[2]-b[0]),uh/(b[3]-b[1]));
   const v=S.vb,k=Math.min(Math.max(KMAX,k0),Math.max(k0,w/v.w)),mx=v.x+v.w/2,my=v.y+v.h/2;
-  const ax=(c,a,z,full,lo,use)=>{const p=c-full/k/2;if((z-a)*k<=use+1)return (a+z)/2-(lo+use/2)/k;return Math.min(z-(lo+use)/k,Math.max(a-lo/k,p))};
-  S.vb={x:ax(mx,b[0],b[2],w,IN.l,uw),y:ax(my,b[1],b[3],h,IN.t,uh),w:w/k,h:h/k};
+  // t: 0 на общем плане, 1 при полном приближении. Чем ближе, тем свободнее: сначала до середины крыла, потом за край здания
+  const t=KMAX>k0?(k-k0)/(KMAX-k0):0,in_=1-Math.min(1,t*5),out=t*.35*Math.min(w,h)/k;
+  const lim=(c,a,z)=>Math.min(z-53*in_+out,Math.max(a+53*in_-out,c));
+  let cx=lim(mx,b[0],b[2]),cy=lim(my,b[1],b[3]),n=null,nd=1e9;
+  // корпус буквой Г: в пустой угол уезжать нельзя, здание всегда остаётся в кадре
+  for(const q of cells[S.floor]){const x=Math.min(q.x+q.w,Math.max(q.x,cx)),y=Math.min(q.y+q.h,Math.max(q.y,cy)),d=Math.hypot(x-cx,y-cy);if(d<nd){nd=d;n=[x,y]}}
+  const free=(.3+.03*t)*Math.min(w,h)/k;if(nd>free){cx=n[0]+(cx-n[0])*free/nd;cy=n[1]+(cy-n[1])*free/nd}
+  S.vb={x:cx-w/k/2,y:cy-h/k/2,w:w/k,h:h/k};
 }
 function apply(){
   if(!S.vb)return;clamp();svg.setAttribute('viewBox',`${S.vb.x} ${S.vb.y} ${S.vb.w} ${S.vb.h}`);
-  const k=S.vb.w/(svg.clientWidth||1);for(const g of svg.querySelectorAll('.mk'))g.setAttribute('transform',`translate(${g.dataset.x} ${g.dataset.y}) scale(${k})`);
+  const k=S.vb.w/(mapEl.clientWidth||1);for(const g of svg.querySelectorAll('.mk'))g.setAttribute('transform',`translate(${g.dataset.x} ${g.dataset.y}) scale(${k})`);
 }
 function zoom(k,cx,cy){
   const v=S.vb,r=svg.getBoundingClientRect(),px=cx===undefined?.5:(cx-r.left)/r.width,py=cy===undefined?.5:(cy-r.top)/r.height;
@@ -440,9 +461,10 @@ function tap(cx,cy){
   if(g)toast(g.dataset.a==='g'?'Служебное помещение':'На плане у этого помещения нет номера');
 }
 const ptr=new Map();let moved=0,pinch=0;
-svg.addEventListener('pointerdown',e=>{svg.setPointerCapture(e.pointerId);if(!ptr.size)moved=0;ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptr.size===2){const [a,b]=[...ptr.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y);moved=99}document.activeElement?.blur?.()});
+svg.addEventListener('pointerdown',e=>{if(e.isPrimary)ptr.clear(); // потерянное касание не должно превращать сдвиг в масштаб
+  try{svg.setPointerCapture(e.pointerId)}catch(x){}if(!ptr.size)moved=0;ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptr.size===2){const [a,b]=[...ptr.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y);moved=99}document.activeElement?.blur?.()});
 svg.addEventListener('pointermove',e=>{
-  const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y,s=S.vb.w/svg.clientWidth;moved+=Math.abs(dx)+Math.abs(dy);p.x=e.clientX;p.y=e.clientY;
+  const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y,s=S.vb.w/(mapEl.clientWidth||375);moved+=Math.abs(dx)+Math.abs(dy);p.x=e.clientX;p.y=e.clientY;
   if(ptr.size===1&&moved>7){S.vb.x-=dx*s;S.vb.y-=dy*s;apply()}
   if(ptr.size===2){S.vb.x-=dx*s/2;S.vb.y-=dy*s/2;const [a,b]=[...ptr.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch&&d)zoom(pinch/d,(a.x+b.x)/2,(a.y+b.y)/2);pinch=d}
 });
@@ -468,7 +490,7 @@ function sheet(){
     if(S.steps)h+='<ol>'+r.steps.map(s=>`<li class="${s.c}"><button data-f="${s.to||s.f}"><span class="fb">${s.to?s.f+' → '+s.to:s.f+' эт.'}</span><span><b>${esc(s.t)}</b>${esc(s.p)}</span></button></li>`).join('')+'</ol>';
   }else if(S.to&&S.to===S.from)h+=`<h2>Вы уже здесь</h2><p class="sub">${esc(S.to.name)}</p><div class="row"><button class="btn" id="clr">Сбросить</button></div>`;
   else if(S.to)h+=`<h2>${S.acc?'Без лестниц не дойти':'Маршрут не найден'}</h2><p class="sub">${esc(S.to.name)}: ${S.acc?'по плану сюда ведут только лестницы.':'на плане нет прохода.'}</p><div class="row">${S.acc?'<button class="btn" id="off">Показать путь по лестнице</button>':''}<button class="btn" id="clr">Сбросить</button></div>`;
-  else h+=`<h2>Куда идём?</h2><p class="sub">Коснитесь аудитории на карте. Сменить старт: коснитесь синей точки.</p><div class="row">${POP.map(k=>`<button class="chip" data-k="${k}"><i class="c" style="background:${CAT[byKey[k].cat][1]}"></i>${k==='dean'?'Деканат Р':k==='admission'?'Приёмная комиссия':byKey[k].name}</button>`).join('')}<button class="chip" data-k="@wc"><i class="c" style="background:${CAT.wc[1]}"></i>Ближайший туалет</button></div><div class="legend">${['A','E','I','O','P','K','L','adm'].map(c=>`<span><i class="c" style="background:${CAT[c][1]}"></i>${CAT[c][0]}</span>`).join('')}</div><p class="note">Карта построена по планам этажей УЛК. Расстояния и время примерные.</p>`;
+  else h+=`<h2>Куда идём?</h2><p class="sub">Коснитесь аудитории на карте. Сменить старт: коснитесь синей точки.</p><div class="row">${POP.map(k=>`<button class="chip" data-k="${k}"><i class="c" style="background:${CAT[byKey[k].cat][1]}"></i>${k==='dean'?'Деканат Р':k==='admission'?'Приёмная комиссия':byKey[k].name}</button>`).join('')}<button class="chip" data-k="@wc"><i class="c" style="background:${CAT.wc[1]}"></i>Ближайший туалет</button></div><div class="legend">${['A','E','I','O','P','K','L','adm'].map(c=>`<span><i class="c" style="background:${CAT[c][1]}"></i>${CAT[c][0]}</span>`).join('')}</div><p class="note">Карта построена по планам этажей УЛК. Расстояния и время примерные. Версия ${VER}.</p>`;
   $('sheet').className=S.to?'':'home';$('sheet').innerHTML=h;
 }
 $('sheet').addEventListener('click',e=>{
