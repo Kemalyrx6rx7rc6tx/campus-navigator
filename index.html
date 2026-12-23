@@ -62,8 +62,6 @@ header b{flex:1;font-size:18px;font-weight:800;line-height:1.1}
 .mb button{height:44px;min-width:44px;padding:0 12px;border-radius:12px;background:var(--card);box-shadow:0 3px 12px rgba(13,34,66,.2);font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;gap:7px}
 .mb svg{width:20px;height:20px}
 .mb button[aria-pressed=true]{background:var(--fill);color:#fff}
-.z{display:none!important}
-@media(pointer:fine){.z{display:flex!important}}
 #next{position:absolute;right:10px;bottom:10px;height:44px;padding:0 15px;border-radius:12px;background:#C93A1C;color:#fff;font-weight:800;font-size:15px;box-shadow:0 4px 14px rgba(13,34,66,.3)}
 #hint{position:absolute;left:10px;right:66px;top:10px;background:var(--fill);color:#fff;border-radius:14px;padding:9px 9px 9px 14px;display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;line-height:1.25;box-shadow:0 6px 20px rgba(13,34,66,.35)}
 #hint span{flex:1}
@@ -134,7 +132,7 @@ svg text{font-family:"Nunito Sans",system-ui,sans-serif;pointer-events:none;font
   <svg id="svg" aria-label="План этажа"></svg>
   <div id="ftag"></div>
   <div id="floors" role="group" aria-label="Этажи"></div>
-  <div class="mb"><button id="acc" aria-pressed="false" title="Маршрут через лифт, без лестниц">Без лестниц</button><button id="zfit" aria-label="Показать весь этаж" title="Показать весь этаж"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button class="z" id="zin" aria-label="Приблизить">+</button><button class="z" id="zout" aria-label="Отдалить">−</button></div>
+  <div class="mb"><button id="acc" aria-pressed="false" title="Маршрут через лифт, без лестниц">Без лестниц</button><button id="zfit" aria-label="Показать весь этаж" title="Показать весь этаж"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
   <button id="next" hidden></button>
   <div id="hint" hidden><span>Коснитесь места, где вы сейчас</span><button id="hx">Отмена</button></div>
   <div id="toast" role="status" hidden></div>
@@ -394,13 +392,24 @@ function view(all){
   if(!p.length)return fit(...box(S.floor));
   const X=p.map(n=>n.x),Y=p.map(n=>n.y),q=46;fit(Math.min(...X)-q,Math.min(...Y)-q,Math.max(...X)+q,Math.max(...Y)+q);
 }
+// карта всегда на экране: мельче целого этажа не бывает, края не отрываются от рамки
+const IN={l:14,t:44,r:68,b:66},KMAX=2.4;
+function clamp(){
+  const w=svg.clientWidth,h=svg.clientHeight;if(!w||!h)return;
+  const b=box(S.floor),uw=Math.max(60,w-IN.l-IN.r),uh=Math.max(60,h-IN.t-IN.b),k0=Math.min(uw/(b[2]-b[0]),uh/(b[3]-b[1]));
+  const v=S.vb,k=Math.min(Math.max(KMAX,k0),Math.max(k0,w/v.w)),mx=v.x+v.w/2,my=v.y+v.h/2;
+  const ax=(c,a,z,full,lo,use)=>{const p=c-full/k/2;if((z-a)*k<=use+1)return (a+z)/2-(lo+use/2)/k;return Math.min(z-(lo+use)/k,Math.max(a-lo/k,p))};
+  S.vb={x:ax(mx,b[0],b[2],w,IN.l,uw),y:ax(my,b[1],b[3],h,IN.t,uh),w:w/k,h:h/k};
+}
 function apply(){
-  if(!S.vb)return;svg.setAttribute('viewBox',`${S.vb.x} ${S.vb.y} ${S.vb.w} ${S.vb.h}`);
+  if(!S.vb)return;clamp();svg.setAttribute('viewBox',`${S.vb.x} ${S.vb.y} ${S.vb.w} ${S.vb.h}`);
   const k=S.vb.w/(svg.clientWidth||1);for(const g of svg.querySelectorAll('.mk'))g.setAttribute('transform',`translate(${g.dataset.x} ${g.dataset.y}) scale(${k})`);
 }
 function zoom(k,cx,cy){
   const v=S.vb,r=svg.getBoundingClientRect(),px=cx===undefined?.5:(cx-r.left)/r.width,py=cy===undefined?.5:(cy-r.top)/r.height;
-  k=Math.min(2600,Math.max(110,v.w*k))/v.w;S.vb={x:v.x+v.w*(1-k)*px,y:v.y+v.h*(1-k)*py,w:v.w*k,h:v.h*k};apply();
+  const b=box(S.floor),k0=Math.min((r.width-IN.l-IN.r)/(b[2]-b[0]),(r.height-IN.t-IN.b)/(b[3]-b[1]));
+  k=r.width/Math.min(Math.max(KMAX,k0),Math.max(k0,r.width/(v.w*k)))/v.w; // на пределе масштаба карта не съезжает
+  S.vb={x:v.x+v.w*(1-k)*px,y:v.y+v.h*(1-k)*py,w:v.w*k,h:v.h*k};apply();
 }
 // любая точка коридора: проекция касания на ближайший отрезок
 function corridorPoint(x,y){
@@ -433,14 +442,14 @@ function tap(cx,cy){
 const ptr=new Map();let moved=0,pinch=0;
 svg.addEventListener('pointerdown',e=>{svg.setPointerCapture(e.pointerId);if(!ptr.size)moved=0;ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptr.size===2){const [a,b]=[...ptr.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y);moved=99}document.activeElement?.blur?.()});
 svg.addEventListener('pointermove',e=>{
-  const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;moved+=Math.abs(dx)+Math.abs(dy);p.x=e.clientX;p.y=e.clientY;
-  if(ptr.size===1&&moved>7){const s=S.vb.w/svg.clientWidth;S.vb.x-=dx*s;S.vb.y-=dy*s;apply()}
-  if(ptr.size===2){const [a,b]=[...ptr.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch&&d)zoom(pinch/d,(a.x+b.x)/2,(a.y+b.y)/2);pinch=d}
+  const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y,s=S.vb.w/svg.clientWidth;moved+=Math.abs(dx)+Math.abs(dy);p.x=e.clientX;p.y=e.clientY;
+  if(ptr.size===1&&moved>7){S.vb.x-=dx*s;S.vb.y-=dy*s;apply()}
+  if(ptr.size===2){S.vb.x-=dx*s/2;S.vb.y-=dy*s/2;const [a,b]=[...ptr.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch&&d)zoom(pinch/d,(a.x+b.x)/2,(a.y+b.y)/2);pinch=d}
 });
 const up=e=>{const one=ptr.size===1&&ptr.has(e.pointerId);ptr.delete(e.pointerId);pinch=0;if(e.type==='pointerup'&&one&&moved<8)tap(e.clientX,e.clientY)};
 svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
-svg.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY>0?1.15:1/1.15,e.clientX,e.clientY)},{passive:false});
-$('zin').onclick=()=>zoom(1/1.35);$('zout').onclick=()=>zoom(1.35);$('zfit').onclick=()=>view(true);
+svg.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(Math.max(-60,Math.min(60,e.deltaMode?e.deltaY*20:e.deltaY))*.002),e.clientX,e.clientY)},{passive:false});
+$('zfit').onclick=()=>view(true);
 $('floors').onclick=e=>{const b=e.target.closest('button');if(b)setFloor(+b.dataset.f)};
 $('next').onclick=()=>setFloor(+$('next').dataset.f);
 $('pickb').onclick=()=>{setPick(!S.pick);if(S.pick&&S.floor!==S.from.f&&!S.route)setFloor(S.from.f)};
