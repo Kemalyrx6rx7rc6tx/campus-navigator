@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Campus Navigator</title>
-<meta name="claude:search" content="Мобильный навигатор по учебному корпусу университета: поиск аудитории по номеру или названию и пошаговый маршрут между пятью этажами. Схема корпуса в виде буквы Г с цветными аудиториями факультетов, переключатель этажей, режим пути без лестниц через лифт и QR-точки «вы здесь». Похоже на карту метро или indoor-навигацию вроде MazeMap.">
+<meta name="claude:search" content="Мобильный навигатор по учебно-лабораторному корпусу Военмеха (УЛК): карта пяти этажей, поиск аудитории по номеру или названию и маршрут между этажами. Начальную точку и цель можно выбрать касанием на карте, описание пути скрывается, есть режим без лестниц. Главный корпус (ГК) в разработке. Похоже на indoor-карту здания.">
 <meta name="theme-color" content="#0D2242">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,495 +14,567 @@
 <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#EEF1F6,#081325);--card:light-dark(#fff,#111F38);--ink:light-dark(#0D2242,#E9EEF8);--mute:light-dark(#616B79,#9AA8C0);
---line:light-dark(#D4D7E0,#25365A);--brand:#0377C8;--navy:#0D2242;--hot:#FF5A3C;
---wall:light-dark(#C3CAD8,#1C2C4C);--cor:light-dark(#fff,#2B3E63);--rx:light-dark(#E4E8EF,#22335A);--rxt:light-dark(#3A4556,#AFBBD2)}
+--bg:light-dark(#EEF1F6,#081325);--card:light-dark(#fff,#111F38);--ink:light-dark(#0D2242,#E9EEF8);--mute:light-dark(#5A6473,#9AA8C0);
+--line:light-dark(#D4D7E0,#25365A);--brand:light-dark(#0377C8,#3BA0EA);--fill:#0377C8;--navy:#0D2242;--hot:light-dark(#E2401F,#FF7A5E);--pin:#F0492A;
+--wall:light-dark(#8D98AD,#3D5077);--cor:light-dark(#fff,#1B2B4A);--rx:light-dark(#F1F3F8,#2C3F66);--rxt:light-dark(#0D2242,#DCE5F5);--sv:light-dark(#D5DAE4,#15233F)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Nunito Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
-button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Nunito Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}
 button:focus-visible,input:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
 #app{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"top" "find" "map" "sheet"}
-header{grid-area:top;background:var(--navy);color:#fff;display:flex;align-items:center;gap:12px;padding:8px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left));padding-top:max(8px,env(safe-area-inset-top))}
-.logo{width:38px;height:38px;flex:none}
-.brand{flex:1;line-height:1.1}
-.brand b{display:block;font-size:18px;font-weight:800;letter-spacing:-.01em}
-.brand span{font-size:13px;color:#BACFEA}
-#acc{display:flex;align-items:center;gap:6px;height:40px;padding:0 12px;border-radius:20px;background:rgba(255,255,255,.1);color:#fff;font-size:14px;font-weight:700}
-#acc[aria-pressed=true]{background:var(--brand)}
-#acc svg{width:20px;height:20px}
+header{grid-area:top;background:var(--navy);color:#fff;display:flex;align-items:center;gap:10px;padding:8px 16px;padding-top:max(8px,env(safe-area-inset-top))}
+.logo{width:34px;height:34px;flex:none}
+header b{flex:1;font-size:18px;font-weight:800;line-height:1.1}
+.seg{display:flex;background:rgba(255,255,255,.12);border-radius:12px;padding:3px}
+.seg button{height:38px;padding:0 15px;border-radius:9px;font-weight:800;font-size:15px;color:#C9D8EE}
+.seg button[aria-pressed=true]{background:#fff;color:var(--navy)}
 #find{grid-area:find;background:var(--navy);padding:0 16px 12px;position:relative;z-index:5}
-.field{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:0 4px 0 12px;height:46px}
+.field{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;padding:0 3px 0 14px;height:46px}
 .field+.field{margin-top:6px}
-.dot{width:12px;height:12px;border-radius:50%;flex:none}
-.dot.a{background:var(--brand);box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 25%,transparent)}
-.dot.b{background:var(--hot);border-radius:3px;transform:rotate(45deg)}
-.field input{flex:1;border:0;background:none;color:var(--ink);font:inherit;font-size:16px;font-weight:700;height:100%;outline:none}
-.field input::placeholder{color:var(--mute);font-weight:600}
-.ib{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:var(--brand);flex:none}
-.ib:hover{background:color-mix(in srgb,var(--brand) 10%,transparent)}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;background:var(--fill)}
+.dot.b{background:var(--pin);border-radius:3px;transform:rotate(45deg)}
+.field input{flex:1;border:0;background:none;color:var(--ink);font:inherit;font-weight:700;height:100%;outline:none;text-overflow:ellipsis}
+.field input::placeholder{color:var(--mute);font-weight:600;opacity:1}
+.field:focus-within{box-shadow:0 0 0 3px var(--fill)}
+.ib{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;color:var(--brand);flex:none}
+.ib[aria-pressed=true]{background:var(--fill);color:#fff}
 .ib svg{width:22px;height:22px}
-#sug{position:absolute;left:16px;right:16px;background:var(--card);border-radius:14px;box-shadow:0 12px 32px rgba(13,34,66,.28);overflow:auto;max-height:50vh;display:none;margin-top:6px}
-#sug.on{display:block}
-#sug button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 14px;min-height:52px;border-bottom:1px solid var(--line)}
-#sug button:hover,#sug button.k{background:color-mix(in srgb,var(--brand) 8%,transparent)}
-.sw{width:30px;height:30px;border-radius:8px;flex:none;display:grid;place-items:center;font-size:12px;font-weight:800;color:#0D2242}
-.sug-t{flex:1;line-height:1.2}
-.sug-t b{display:block;font-size:15px}
-.sug-t small{font-size:13px;color:var(--mute)}
-.fl{font-size:13px;font-weight:800;color:var(--brand);white-space:nowrap}
-#map{grid-area:map;position:relative;overflow:hidden;touch-action:none;background:var(--bg)}
-#svg{width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
-#floors{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:2px;background:var(--card);border-radius:14px;padding:4px;box-shadow:0 6px 20px rgba(13,34,66,.18)}
-#floors button{width:42px;height:40px;border-radius:10px;font-weight:800;font-size:17px;position:relative}
-#floors button.on{background:var(--navy);color:#fff}
-:root[data-theme=dark] #floors button.on{background:var(--brand)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #floors button.on{background:var(--brand)}}
-#floors button.r::after{content:"";position:absolute;right:5px;top:5px;width:7px;height:7px;border-radius:50%;background:var(--hot)}
-#ftag{position:absolute;left:14px;top:10px;font-weight:800;font-size:22px;line-height:1;pointer-events:none}
-#ftag small{display:block;font-size:13px;font-weight:700;color:var(--mute);margin-top:4px}
-.mb{position:absolute;display:flex;flex-direction:column;gap:6px;left:12px;bottom:12px}
-.mb button{height:44px;min-width:44px;padding:0 12px;border-radius:12px;background:var(--card);box-shadow:0 4px 14px rgba(13,34,66,.16);font-weight:800;font-size:20px;display:grid;place-items:center}
-#next{position:absolute;right:12px;bottom:12px;height:44px;padding:0 16px;border-radius:22px;background:var(--hot);color:#fff;font-weight:800;font-size:15px;box-shadow:0 6px 18px rgba(255,90,60,.4);display:none}
-#next.on{display:block}
-#sheet{grid-area:sheet;background:var(--card);border-radius:20px 20px 0 0;box-shadow:0 -8px 30px rgba(13,34,66,.14);max-height:34dvh;overflow:auto;padding:6px 16px;transition:max-height .25s max(16px,env(safe-area-inset-bottom));position:relative;z-index:4}
-#sheet.big{max-height:72dvh}.grab{display:block;width:64px;height:22px;margin:0 auto 4px;position:relative}.grab::after{content:"";position:absolute;left:12px;right:12px;top:8px;height:5px;border-radius:3px;background:var(--line)}
-h2{font-size:22px;line-height:1.1;margin:0;font-weight:800}
-.sub{color:var(--mute);font-size:14px;margin-top:3px}
-.sum{display:flex;gap:18px;margin:10px 0 4px;flex-wrap:wrap}
-.sum div{line-height:1}
-.sum b{font-size:30px;font-weight:800}
-.sum span{font-size:14px;color:var(--mute);font-weight:700;margin-left:3px}
+#sug{position:absolute;left:16px;right:16px;background:var(--card);border-radius:14px;box-shadow:0 12px 32px rgba(13,34,66,.35);overflow:auto;max-height:46vh;margin-top:6px}
+#sug button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:8px 14px;min-height:52px;border-bottom:1px solid var(--line)}
+#sug button:hover,#sug button.k{background:color-mix(in srgb,var(--brand) 12%,transparent)}
+#sug p{margin:0;padding:14px;color:var(--mute);font-size:15px}
+.sw{width:42px;height:30px;border-radius:8px;flex:none;display:grid;place-items:center;font-size:13px;font-weight:800;color:#0D2242}
+.st{flex:1;line-height:1.2}
+.st b{display:block;font-size:15px}
+.st small{font-size:13px;color:var(--mute)}
+.fl{font-size:14px;font-weight:700;color:var(--brand);white-space:nowrap}
+#map{grid-area:map;position:relative;overflow:hidden;touch-action:none}
+#svg{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
+#floors{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:2px;background:var(--card);border-radius:14px;padding:4px;box-shadow:0 4px 16px rgba(13,34,66,.2)}
+#floors button{width:42px;height:42px;border-radius:10px;font-weight:800;font-size:17px;position:relative}
+#floors button.on{background:var(--fill);color:#fff}
+#floors button.r::after{content:"";position:absolute;right:5px;top:5px;width:8px;height:8px;border-radius:50%;background:var(--pin)}
+#ftag{position:absolute;left:14px;top:10px;font-weight:800;font-size:22px;line-height:1.1;pointer-events:none;text-shadow:0 0 6px var(--bg),0 0 6px var(--bg)}
+.mb{position:absolute;display:flex;gap:6px;left:10px;bottom:10px}
+.mb button{height:44px;min-width:44px;padding:0 12px;border-radius:12px;background:var(--card);box-shadow:0 3px 12px rgba(13,34,66,.2);font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;gap:7px}
+.mb svg{width:20px;height:20px}
+.mb button[aria-pressed=true]{background:var(--fill);color:#fff}
+.z{display:none!important}
+@media(pointer:fine){.z{display:flex!important}}
+#next{position:absolute;right:10px;bottom:10px;height:44px;padding:0 15px;border-radius:12px;background:#C93A1C;color:#fff;font-weight:800;font-size:15px;box-shadow:0 4px 14px rgba(13,34,66,.3)}
+#hint{position:absolute;left:10px;right:66px;top:10px;background:var(--fill);color:#fff;border-radius:14px;padding:9px 9px 9px 14px;display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;line-height:1.25;box-shadow:0 6px 20px rgba(13,34,66,.35)}
+#hint span{flex:1}
+#hint button{height:40px;padding:0 12px;border-radius:10px;background:rgba(255,255,255,.2);font-weight:800}
+#toast{position:absolute;left:50%;bottom:66px;transform:translateX(-50%);background:var(--navy);color:#fff;border-radius:12px;padding:10px 14px;font-size:15px;font-weight:600;width:max-content;max-width:88%;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+#sheet{grid-area:sheet;background:var(--card);border-radius:18px 18px 0 0;box-shadow:0 -6px 24px rgba(13,34,66,.14);max-height:37dvh;overflow:auto;overscroll-behavior:contain;padding:14px 16px max(14px,env(safe-area-inset-bottom));position:relative;z-index:4}
+h2{font-size:21px;line-height:1.15;margin:0;font-weight:800;text-wrap:balance}
+.sub{color:var(--mute);font-size:15px;margin:3px 0 0}
+.sum{display:flex;align-items:baseline;gap:4px 16px;margin-top:8px;flex-wrap:wrap;font-size:15px;font-weight:700;color:var(--mute)}
+.sum b{font-size:24px;font-weight:800;color:var(--ink);line-height:1.1}
 .sum b.h{color:var(--hot)}
-ol{list-style:none;margin:8px 0 0;padding:0}
-ol li{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line);align-items:flex-start;cursor:pointer}
-ol li .fb{flex:none;width:46px;height:28px;border-radius:8px;background:color-mix(in srgb,var(--brand) 12%,transparent);color:var(--brand);font-weight:800;font-size:13px;display:grid;place-items:center}
-ol li.v .fb{background:var(--navy);color:#fff}
-:root[data-theme=dark] ol li.v .fb{background:var(--brand)}
-ol li.end .fb{background:var(--hot);color:#fff}
-ol li p{margin:3px 0 0;font-size:15px}
-ol li.cur{background:color-mix(in srgb,var(--brand) 6%,transparent);margin:0 -16px;padding-left:16px;padding-right:16px}
+ol{list-style:none;margin:10px 0 0;padding:0}
+ol button{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line);align-items:flex-start;width:100%;text-align:left}
+ol .fb{flex:none;width:50px;height:28px;border-radius:8px;background:color-mix(in srgb,var(--brand) 14%,transparent);color:var(--brand);font-weight:800;font-size:14px;display:grid;place-items:center}
+ol .v .fb{background:var(--fill);color:#fff}
+ol .end .fb{background:#C93A1C;color:#fff}
+ol span+span{flex:1;font-size:15px}
+ol b{display:block}
 .row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
-.btn{height:44px;padding:0 16px;border-radius:12px;font-weight:800;font-size:15px;background:color-mix(in srgb,var(--brand) 12%,transparent);color:var(--brand)}
-.btn.p{background:var(--brand);color:#fff}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-.chip{height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--line);font-weight:700;font-size:14px;display:flex;align-items:center;gap:8px}
-.chip i{width:10px;height:10px;border-radius:3px}
-.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin-top:6px}
+.btn{height:44px;padding:0 14px;border-radius:12px;font-weight:800;font-size:15px;background:color-mix(in srgb,var(--brand) 13%,transparent);color:var(--brand)}
+.chip{height:44px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px}
+i.c{width:12px;height:12px;border-radius:3px;flex:none;box-shadow:inset 0 0 0 1px rgba(13,34,66,.18)}
+.warn{background:color-mix(in srgb,var(--hot) 12%,transparent);border-radius:12px;padding:10px 12px;font-size:15px;margin:10px 0 0}
+#sheet.home{max-height:188px}.home .row{flex-wrap:nowrap;overflow-x:auto;margin:10px -16px 0;padding:0 16px;scrollbar-width:none}.home .chip{flex:none}
+@media(min-width:860px){#sheet.home{max-height:none}.home .row{flex-wrap:wrap}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mute);margin-top:14px}
 .legend span{display:flex;align-items:center;gap:6px}
-.legend i{width:12px;height:12px;border-radius:3px}
-.warn{display:flex;gap:10px;align-items:center;background:color-mix(in srgb,var(--hot) 12%,transparent);border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px}
-.warn b{color:var(--hot)}
-.note{font-size:13px;color:var(--mute);margin-top:12px}
-#dlg{position:fixed;inset:0;background:rgba(8,19,37,.55);display:none;align-items:flex-end;justify-content:center;z-index:20}
-#dlg.on{display:flex}
-#dlg .box{background:var(--card);width:100%;max-width:480px;border-radius:22px 22px 0 0;padding:18px 16px max(18px,env(safe-area-inset-bottom))}
-#dlg .qr{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:12px 4px;border-top:1px solid var(--line);min-height:56px}
-#dlg .qr svg{width:40px;height:40px;flex:none}
-#dlg .qr b{display:block}
-#dlg .qr small{color:var(--mute);font-size:13px}
-svg text{font-family:"Nunito Sans",system-ui,sans-serif;pointer-events:none}
-.cell{cursor:pointer}
-.cell.sel rect{stroke:var(--hot);stroke-width:2.5}
-.route{fill:none;stroke:var(--brand);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
-.route.ani{stroke-dasharray:8 7;animation:run 1s linear infinite}
-@keyframes run{to{stroke-dashoffset:-15}}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+#gk{grid-row:2/-1;grid-column:1/-1;display:grid;place-content:center;justify-items:center;text-align:center;padding:24px;gap:12px;background:var(--bg);z-index:6}
+#gk svg{width:min(78vw,340px);height:auto}
+#gk h2{font-size:32px}
+#gk p{margin:0;color:var(--mute);max-width:34ch}
+#gk .btn{background:var(--fill);color:#fff;padding:0 20px;height:48px;margin-top:6px}
+#cam{position:fixed;inset:0;z-index:30;background:#000;color:#fff;display:grid;place-items:center}
+#cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#cam i{position:relative;width:min(64vw,280px);aspect-ratio:1;border:4px solid #fff;border-radius:24px;box-shadow:0 0 0 100vmax rgba(8,19,37,.55)}
+#cam p{position:absolute;left:24px;right:24px;top:max(32px,calc(env(safe-area-inset-top) + 16px));margin:0;text-align:center;font-weight:700;font-size:18px}
+#cam button{position:absolute;bottom:max(28px,calc(env(safe-area-inset-bottom) + 12px));height:50px;padding:0 28px;border-radius:14px;background:#fff;color:#0D2242;font-weight:800}
+svg text{font-family:"Nunito Sans",system-ui,sans-serif;pointer-events:none;font-weight:800}
+.cell.on{cursor:pointer}
+.route{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:none}
+.mk{pointer-events:none}
+.ani{stroke-dasharray:2 11;animation:run .9s linear infinite}
+@keyframes run{to{stroke-dashoffset:-13}}
 .pulse{animation:pl 1.6s ease-out infinite;transform-box:fill-box;transform-origin:center}
-@keyframes pl{0%{transform:scale(.6);opacity:.7}100%{transform:scale(2.2);opacity:0}}
-@media(prefers-reduced-motion:reduce){.route.ani,.pulse{animation:none}}
-@media(max-width:370px){#acc span{display:none}#acc{width:44px;justify-content:center;padding:0}}
+@keyframes pl{0%{transform:scale(.7);opacity:.6}100%{transform:scale(2.2);opacity:0}}
+@media(prefers-reduced-motion:reduce){.ani,.pulse{animation:none}}
+@media(max-width:350px){.logo{display:none}header b{font-size:16px}}
 @media(min-width:860px){
 #app{grid-template-columns:400px minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"top map" "find map" "sheet map"}
-#sheet{max-height:none;border-radius:0;box-shadow:none;border-top:1px solid var(--line)}
-.grab{display:none}}
+#sheet{max-height:none;border-radius:0;box-shadow:none}
+#gk{grid-row:1/-1;grid-column:2}}
 </style>
 </head>
 <body>
 <div id="app">
 <header>
   <svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#0377C8"/><path d="M11 9h8v14h12v8H11z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><circle cx="27" cy="15" r="4.5" fill="#FF5A3C"/></svg>
-  <div class="brand"><b>Campus Navigator</b><span>Военмех · демо</span></div>
-  <button id="acc" aria-pressed="false" title="Маршрут без лестниц, через лифт"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4" r="2"/><path d="M12 7v6h5l2 6"/><path d="M12 10H8"/><path d="M9 13a5 5 0 1 0 6 6"/></svg><span>Без лестниц</span></button>
+  <b>Campus Navigator</b>
+  <div class="seg" role="group" aria-label="Корпус"><button id="bU" aria-pressed="true" title="Учебно-лабораторный корпус">УЛК</button><button id="bG" aria-pressed="false" title="Главный корпус">ГК</button></div>
 </header>
 <section id="find">
-  <div class="field"><i class="dot a"></i><input id="from" autocomplete="off" placeholder="Откуда" aria-label="Откуда"><button class="ib" id="qrb" title="Я у QR-таблички" aria-label="Выбрать QR-точку"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg></button></div>
-  <div class="field"><i class="dot b"></i><input id="to" autocomplete="off" placeholder="Аудитория, деканат, столовая…" aria-label="Куда"><button class="ib" id="swap" title="Поменять местами" aria-label="Поменять местами"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 4v16M7 4 3 8M7 4l4 4M17 20V4M17 20l-4-4M17 20l4-4"/></svg></button></div>
-  <div id="sug" role="listbox"></div>
+  <div class="field"><i class="dot"></i><input id="from" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Откуда"><button class="ib" id="scan" title="Сканировать QR-код" aria-label="Сканировать QR-код"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V4a1 1 0 0 1 1-1h4M16 3h4a1 1 0 0 1 1 1v4M21 16v4a1 1 0 0 1-1 1h-4M8 21H4a1 1 0 0 1-1-1v-4"/><path d="M7.5 7.5h3v3h-3zM13.5 7.5h3v3h-3zM7.5 13.5h3v3h-3zM13.5 13.5h.01M16.5 16.5h.01M16.5 13.5h.01M13.5 16.5h.01"/></svg></button><button class="ib" id="pickb" aria-pressed="false" title="Указать на карте, где вы" aria-label="Указать на карте, где вы"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button></div>
+  <div class="field"><i class="dot b"></i><input id="to" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Куда"><button class="ib" id="swap" title="Поменять местами" aria-label="Поменять местами"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 20V4M7 4 3 8M7 4l4 4M17 4v16M17 20l-4-4M17 20l4-4"/></svg></button></div>
+  <div id="sug" role="listbox" hidden></div>
 </section>
 <main id="map">
-  <svg id="svg" aria-label="Схема этажа"></svg>
+  <svg id="svg" aria-label="План этажа"></svg>
   <div id="ftag"></div>
   <div id="floors" role="group" aria-label="Этажи"></div>
-  <div class="mb"><button id="zin" aria-label="Приблизить">+</button><button id="zout" aria-label="Отдалить">−</button><button id="zfit" aria-label="Показать весь этаж"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button></div>
-  <button id="next"></button>
+  <div class="mb"><button id="acc" aria-pressed="false" title="Маршрут через лифт, без лестниц">Без лестниц</button><button id="zfit" aria-label="Показать весь этаж" title="Показать весь этаж"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button class="z" id="zin" aria-label="Приблизить">+</button><button class="z" id="zout" aria-label="Отдалить">−</button></div>
+  <button id="next" hidden></button>
+  <div id="hint" hidden><span>Коснитесь места, где вы сейчас</span><button id="hx">Отмена</button></div>
+  <div id="toast" role="status" hidden></div>
 </main>
 <section id="sheet"></section>
+<section id="gk" hidden>
+  <svg viewBox="0 0 340 170" fill="none" stroke="var(--brand)" stroke-width="3" stroke-dasharray="7 7" stroke-linejoin="round" aria-hidden="true"><path d="M8 162V120h60V40h50v80h42V62h48v58h36V20h88v142z"/><path d="M8 140h324M92 40v80M184 62v58M288 20v142" stroke-opacity=".45"/></svg>
+  <h2>Главный корпус</h2><p>Раздел в разработке. Карта ГК появится здесь, а сейчас можно пользоваться картой УЛК.</p>
+  <button class="btn" id="gkb">Открыть карту УЛК</button>
+</section>
 </div>
-<div id="dlg" role="dialog" aria-modal="true" aria-label="QR-точки"><div class="box">
-  <h2>Где вы стоите?</h2>
-  <p class="sub">У каждого входа, лестницы и лифта висит табличка с QR-кодом: телефон сразу открывает карту с точкой «Вы здесь». В демо выберите табличку из списка.</p>
-  <div id="qrl"></div>
-  <div class="row"><button class="btn" id="qrx">Закрыть</button></div>
-</div></div>
+<div id="cam" role="dialog" aria-modal="true" aria-label="Сканер QR-кода" hidden><video playsinline muted></video><i></i><p>Наведите камеру на QR-код у двери</p><button id="camx">Закрыть</button></div>
 
 <script>
 {
-const CAT={A:['Факультет А','#A8E1F2'],O:['Факультет О','#C9EED6'],E:['Факультет Е','#F7C6C6'],P:['Факультет Р','#F8C66A'],I:['Факультет И','#C7BCF4'],K:['Китайский проект','#F08372'],D:['Деканат','#5FD0DF'],L:['Библиотека','#7DB3E6'],adm:['Общественные помещения','#FBE4A6'],in:['Вход','#0377C8'],wc:['Туалет','#E8C1EC'],st:['Лестница','#3B4254'],lift:['Лифт','#C43ED8'],x:['Аудитория','var(--rx)']};
-// span = side of a wing between fixed cores; items listed from the far end towards the corner (L) or from the corner outwards (R, S)
-const SP={Lw1:['L','w',492,330],Lw2:['L','w',300,136],Le1:['L','e',524,330],Le2:['L','e',300,88],Rn1:['R','n',136,232],Rn2:['R','n',262,392],Rs1:['R','s',136,232],Rs2:['R','s',262,292],Se:['S','e',88,268]};
-const FIX=[['stA','st',16,492,48,32,'L','Лестница А'],['stB','st',16,300,48,30,'L','Лестница Б'],['stC','st',16,88,48,48,'L','Лестница В'],['lift','lift',16,16,48,48,'L','Лифт'],['wc1','wc',88,300,48,30,'L','Туалет'],['wc2','wc',88,16,48,48,'R','Туалет'],['wc3','wc',232,16,30,48,'R','Туалет'],['stD','st',232,88,30,48,'R','Лестница Г'],['stE','st',316,268,76,32,'S','Лестница Д']];
-const X=['','x'];
-const F={
-1:{Lw1:[X,['canteen','adm',3,'Столовая','Столовая']],Lw2:[X,['','x',2]],Le1:[X,['enter','in',1,'Главный вход','Вход'],['cloak','adm',2,'Гардероб','Гардероб']],Le2:[X,['101','E',1.4],['106','E']],Rn1:[['103','E'],['102','E']],Rn2:[['','I',1,'Факультет И'],['','I',1,'Факультет И'],['','I',1,'Факультет И'],X],Rs1:[['107','E'],X],Rs2:[X],Se:[['admission','adm',2,'Приёмная комиссия (ЦОП)','Приёмная'],['dorm','adm',1,'Отдел управления общежитиями','Общежития']]},
-2:{Lw1:[['read','L',2.2,'Читальный зал','Чит. зал'],['polit','L',1,'Отдел общественно-политической литературы','ОПЛ']],Lw2:[['226b','P',1,0,'226б'],['201a','x',1,0,'201а'],['201','E'],['203','E']],Le1:[['foreign','L',2,'Отдел иностранной литературы','Ин. лит.'],['library','L',1,'Библиотека: абонемент','Абонем.']],Le2:[['226a','P',1,0,'226а'],['202','E'],['204','E'],['205','E']],Rn1:[['208','x'],['213','O'],['215','O']],Rn2:[['217','O'],['219','O'],['251','O'],['253','O'],['257','O']],Rs1:[['206','x'],['209','x'],['219a','O',1,0,'219а'],['218','O']],Rs2:[['252','O']],Se:[['256','O'],['258','O'],['260','O'],['','I',1.4,'Факультет И'],['cnt2','adm',1,'ЦНТТС','ЦНТТС']]},
-3:{Lw1:[['306','P'],['308','P'],['310','P'],['312','P']],Le1:[['307','P'],['311','P'],['313','P'],['317','P'],['319','P']],Lw2:[['314','P'],['316','P'],['318','P'],['326b','P',1,0,'326б']],Le2:[['320','P'],['326a','P',2,0,'326а'],['322','O']],Rn1:[['323','O'],['325','O']],Rn2:[['327','O'],['329','O'],['331','x'],['351','O'],['355','O']],Rs1:[['324','O'],['328','x'],['330','x']],Rs2:[['336','x']],Se:[['352','O'],['354','O'],['356','O'],['358','O'],['360','O'],['cnt3','adm',1,'ЦНТТС','ЦНТТС']]},
-4:{Lw1:[['401','P',2],['403','x'],['405','P'],['407','P']],Le1:[['402','x'],['404','x'],['406','x'],['410','x'],['412','x']],Lw2:[['409','P'],['411','K'],['413','x'],['423','x']],Le2:[['414','x'],['416','P'],['418','x'],['dean','D',1.3,'Деканат факультета Р','Деканат'],['428','x']],Rn1:[['425','P'],['427','x']],Rn2:[['429','x'],['431','x'],['433','x'],['437','x'],['453','E'],['455','E']],Rs1:[['430','x'],['432','P'],['434','x']],Rs2:[['436','x']],Se:[['440','P'],['452','E'],['454','E'],['456','E'],['460','E'],['cnt4','adm',1,'ЦНТТС','ЦНТТС']]},
-5:{Lw1:[['502','O'],['504','O'],['506','O'],['508','O']],Le1:[['503','O'],['503a','O',1,0,'503а'],['505','O'],['507','O'],['507a','x',1,0,'507а']],Lw2:[['510','O'],['512','O'],['514','O'],['526b','x',1,0,'526б']],Le2:[['521','x'],['525','K',1.3,'Центр международного сотрудничества','525'],['527','x'],['529','x']],Rn1:[['528','K'],['530','K']],Rn2:[['532a','x',1,0,'532а'],['532b','x',1,0,'532б'],['551','x'],['553','x'],['554','x']],Rs1:[['526','x'],['528a','x',1,0,'528а'],['532','O',1.5]],Rs2:[['555','x']],Se:[['557','A'],['559','A'],['560','x'],['563','A',1.3],['564','x']]}};
-// demo: a corridor section closed for repairs
-const CLOSED={3:[170,215]};
-const FLOORS=[1,2,3,4,5];
-const U=4, WALK=1.2; // 4 svg units = 1 m, walking speed m/s
+const CAT={A:['Факультет А','#A5E3F5'],O:['Факультет О','#C3EFD3'],E:['Факультет Е','#FBC4C4'],P:['Факультет Р','#FBC965'],I:['Факультет И','#C4B5FA'],K:['Китайский проект','#F88A7E'],D:['Деканат Р','#66DDE8'],L:['Библиотека','#7FB8EA'],adm:['Общие помещения','#FBE9AE'],in:['Вход','#0377C8'],wc:['Туалет','#E5BCEB'],st:['Лестница','#3B4254'],lift:['Лифт','#B92BD0'],x:['Аудитория','var(--rx)'],g:['Служебное помещение','var(--sv)']};
+const FL=[1,2,3,4,5];
 
-// ---------- build cells and graph ----------
-const N={},E={},cells={1:[],2:[],3:[],4:[],5:[]};let uid=0;
-const node=(id,o)=>(N[id]=Object.assign({id,adj:[]},o));
+/* ---------- УЛК: снято с планов этажей ----------
+   a — вдоль левого крыла (от угла с лифтом), b — вдоль правого крыла.
+   Стороны: AL/AR — слева/справа от коридора левого крыла, BU/BL — сверху/снизу от коридора правого.
+   Запись: [начало, конец, категория, номер, название, подпись]. Без номера — помещение не подписано на плане. */
+const AN={ // приведение масштаба каждого плана к общему: [на плане, на карте]
+1:{a:[[0,0],[12,12],[39,38],[60,66],[300,304],[313,320],[567,568],[588,588]],b:[[0,0],[35,38],[60,62],[313,305],[327,320],[463,453],[480,468]]},
+2:{a:[[0,0],[37,38],[306,304],[323,320],[572,568],[588,588]],b:[[0,0],[38,38],[312,305],[326,320],[457,453],[478,468]]},
+3:{a:[[0,0],[37,38],[302,304],[313,313],[562,568],[582,588]],b:[[0,0],[38,38],[304,305],[320,320],[450,453],[463,468]]},
+4:{a:[[0,0],[37,38],[304,304],[320,320],[568,568],[588,588]],b:[[0,0],[38,38],[307,305],[322,320],[453,453],[466,468]]},
+5:{a:[[0,0],[13,12],[42,38],[73,66],[340,304],[356,320],[633,568],[652,588]],b:[[0,0],[42,38],[73,66],[346,305],[361,320],[507,453],[523,468]]}};
+const F={
+1:{AL:[[42,113,'g'],[113,185,'g'],[430,500,'g'],[500,567,'g']],
+ AR:[[60,157,'E'],[157,187,'E','101'],[300,313,'wc'],[430,500,'g'],[500,588,'g']],
+ BU:[[38,52,'g'],[52,92,'E','103'],[92,133,'E','102'],[133,148,'E'],[172,200,'g'],[200,228,'g'],[228,260,'g'],[260,313,'g'],[327,342,'wc'],[342,372,'I'],[372,388,'I'],[388,402,'I'],[402,447,'I'],[447,463,'I']],
+ BL:[[35,80,'E','106'],[80,118,'E','107'],[172,200,'g'],[200,228,'g'],[228,260,'g'],[260,313,'g'],[316,360,'I'],[360,420,'I'],[420,437,'I'],[437,480,'I']]},
+2:{AL:[[37,57,'E','205'],[57,100,'E','203'],[100,112,'g'],[112,168,'E','201'],[170,185,'g'],[185,198,'wc'],[323,352,'L','foreign','Отдел иностранной литературы','Иностр. лит.'],[352,425,'L','polit','Отдел общественно-политической литературы','Общ.-полит. лит.'],[425,490,'L'],[490,572,'L']],
+ AR:[[37,52,'x','210'],[52,63,'x','208'],[63,75,'x','206'],[75,113,'E','204'],[113,167,'E','202'],[167,195,'x','201а'],[195,250,'P','226а'],[250,306,'P','226б'],[306,367,'L'],[367,428,'L'],[428,492,'L','read','Читальный зал','Читальный зал'],[492,588,'L']],
+ BU:[[38,68,'O','214'],[68,96,'x','211'],[96,135,'O','213'],[135,163,'O','215'],[163,188,'O','217'],[188,217,'O','219'],[217,256,'O','216'],[256,268,'O','251'],[268,283,'O','253'],[283,312,'O','255'],[326,341,'wc'],[341,355,'g'],[355,383,'O','257а'],[383,397,'O','257'],[397,412,'O','259'],[412,425,'O','261а'],[425,450,'O','263'],[450,457,'O','265']],
+ BL:[[66,105,'g'],[105,148,'x','209'],[148,175,'x'],[175,215,'O','219а'],[215,257,'O','218'],[257,295,'O','252'],[295,315,'O','254'],[315,328,'g'],[328,372,'O','256'],[372,412,'O','258'],[412,433,'O','260'],[433,478,'O','262']]},
+3:{AL:[[37,92,'x','325'],[92,110,'O'],[112,178,'O','323'],[178,184,'g'],[184,192,'wc'],[313,330,'P','320'],[330,360,'P','319'],[360,420,'P','319'],[420,453,'P','317'],[453,500,'P','313'],[500,522,'P','311'],[522,547,'P','307'],[547,562,'wc']],
+ AR:[[37,70,'O','326'],[70,112,'O','324'],[112,163,'O','322'],[163,190,'O'],[190,246,'P','326а'],[246,302,'P','326б'],[302,332,'P','318'],[332,360,'P','316'],[360,390,'P','314'],[390,420,'P','312'],[420,453,'P','310'],[453,485,'P','309'],[485,518,'P','308'],[518,552,'P','306'],[552,582,'g']],
+ BU:[[38,66,'x','328а'],[66,84,'x','327а'],[84,142,'O','327'],[142,170,'x','329'],[170,188,'g'],[188,250,'x','331'],[250,278,'O','351'],[278,304,'x','355'],[320,335,'wc'],[335,364,'x','357'],[364,377,'x','359'],[377,391,'x','359'],[391,408,'x','361а'],[408,421,'x','363'],[421,433,'x','365'],[433,450,'x','367']],
+ BL:[[66,100,'O','328'],[100,118,'x','330'],[118,131,'x','332'],[131,142,'x','334'],[142,170,'x','336'],[170,224,'O','338'],[224,236,'g'],[236,267,'x','352'],[267,305,'x','354'],[305,350,'O','356'],[350,365,'g'],[365,402,'O','358'],[402,440,'O','360'],[440,463,'x','366']]},
+4:{AL:[[37,72,'x','429'],[72,112,'x','427а'],[112,136,'x','427'],[136,162,'P','425'],[162,182,'wc'],[182,192,'g'],[192,218,'x','423'],[278,304,'x','413а'],[320,335,'wc'],[335,378,'x','413'],[378,428,'K','411'],[428,445,'P','409'],[445,462,'P','407'],[462,508,'P','405'],[508,552,'x','403'],[552,568,'wc']],
+ AR:[[37,74,'P','432'],[74,113,'x','430'],[113,140,'P','428'],[140,193,'D','dean','Деканат факультета Р','Деканат'],[193,250,'x','422'],[250,282,'x','420а'],[282,307,'x','418'],[307,335,'P','416'],[335,362,'x'],[362,386,'x','410'],[386,397,'x','412'],[397,428,'x','414'],[428,460,'x','406'],[460,508,'x','404'],[508,556,'x','402'],[556,576,'P','401-1'],[576,592,'P','401-2']],
+ BU:[[38,80,'g'],[80,113,'x','431'],[113,145,'x','433'],[145,172,'x','435'],[172,250,'x','437'],[250,268,'E','451'],[268,280,'E','453'],[280,292,'E','455'],[292,307,'E','457'],[322,337,'wc'],[337,367,'E','459'],[367,382,'g'],[382,424,'E','461'],[424,453,'E','463']],
+ BL:[[66,106,'x','434'],[106,146,'x','436'],[146,170,'g'],[170,200,'x','438'],[200,213,'x','438а'],[213,252,'P','440'],[252,280,'E','452'],[280,310,'E','454'],[310,352,'E','456'],[352,372,'E'],[372,430,'E','460'],[430,458,'E','462'],[458,482,'E','464'],[482,522,'E','465'],[522,540,'E']]},
+5:{AL:[[47,128,'g'],[128,143,'x','529'],[143,158,'x','527'],[158,188,'K','525','Центр международного сотрудничества','525'],[188,202,'wc'],[202,215,'g'],[215,243,'x','521'],[306,340,'x','507а'],[356,372,'wc'],[372,390,'x','507'],[390,472,'O','505'],[472,532,'O','503'],[532,565,'O','503а'],[565,613,'O'],[613,633,'wc']],
+ AR:[[42,73,'g'],[73,100,'K','530'],[100,127,'K','528'],[127,145,'x','528а'],[145,195,'x','526'],[195,215,'x','526в'],[215,248,'x'],[248,293,'x','526а'],[293,341,'x','526б'],[341,378,'O','514'],[378,415,'O','512'],[415,460,'O','510'],[460,478,'O','508'],[478,512,'O','506а'],[512,565,'O','506'],[565,585,'O','504'],[585,660,'O','502']],
+ BU:[[42,58,'g'],[58,75,'g'],[75,87,'g'],[87,104,'x','532а'],[104,165,'g'],[165,192,'g'],[192,202,'g'],[202,223,'x','532б'],[223,283,'g'],[283,297,'x','551'],[297,312,'x','553'],[312,326,'x','554'],[326,346,'x','556'],[361,377,'wc'],[377,425,'A','558'],[425,443,'g'],[443,475,'x','561'],[475,488,'x','562'],[488,507,'x','564']],
+ BL:[[75,193,'g'],[193,270,'O','532'],[270,284,'g'],[284,314,'x','555'],[314,347,'A','557'],[347,393,'A','559'],[393,443,'x','560'],[443,458,'g'],[458,520,'A','563']]}};
+// отдельные блоки: [b0,b1,a0,a1,категория,номер,название,подпись, линия двери, место двери]
+const BL={
+1:[[0,66,320,430,'adm','canteen','Столовая','Столовая','A',317],[66,142,190,220,'adm','cloak','Гардероб','Гардероб','E',104],[66,142,277,305,'g'],[142,158,232,264,'in','enter','Главный вход','Вход','E',150],[468,540,-65,66,'adm','admission','Приёмная комиссия (ЦОП)','Приёмная комиссия','B',466],[468,540,-131,-106,'adm','dorm','Отдел управления общежитиями','','Q'],[454,468,-124,-108,'in','enter2','Отдельный вход у общежитий','','Q']],
+2:[[8,58,592,680,'L'],[8,58,680,705,'L'],[488,540,14,38,'x'],[468,540,40,66,'x'],[482,540,-28,12,'I'],[482,540,-65,-28,'I'],[468,540,-95,-67,'I'],[468,540,-112,-95,'g'],[468,540,-131,-112,'adm','cnt2','ЦНТТС','ЦНТТС','Q']],
+3:[[8,28,588,625,'g'],[8,28,625,682,'g'],[38,58,588,625,'g'],[38,58,625,660,'g'],[38,58,660,705,'g'],[482,540,-20,38,'x'],[482,540,-65,-20,'x'],[482,540,-107,-65,'x'],[468,510,40,66,'O'],[510,528,40,66,'O'],[528,540,40,66,'x'],[468,540,-131,-107,'adm','cnt3','ЦНТТС','ЦНТТС','Q']],
+4:[[8,58,592,705,'P','401'],[482,540,-8,38,'E','466',0,0,'B',478],[468,520,-36,-8,'E'],[468,520,-60,-36,'E'],[468,520,-85,-60,'E'],[468,520,-105,-85,'E'],[468,540,-131,-105,'adm','cnt4','ЦНТТС','ЦНТТС','Q']],
+5:[[482,540,-38,20,'g'],[482,540,22,60,'g']]};
+BL[4][0].push(0,0,'A',590);
+const STN={stV:'Лестница у лифта',stM:'Центральная лестница',stB:'Лестница за холлом',stA:'Лестница в конце левого крыла',stG:'Лестница в середине правого крыла',stD:'Лестница в конце правого крыла',stF:'Лестница ЦНТТС'};
+const GAP={1:[['A',318,600],['B',168,300],['C',-200,30]],2:[['C',-116,-66]],4:[['C',-8,33]],5:[['C',-200,30]]};
+const UM=5.5,WALK=1.2; // единиц карты в метре (оценка), скорость шага м/с
+
+// коридоры и комнаты поперёк крыла растянуты, чтобы подписи читались; вдоль крыла пропорции плана сохранены
+const W=t=>t<0?t:t<28?t*44/28:t<38?44+(t-28)*1.8:t<66?62+(t-38)*44/28:t+40;
+const Xb=b=>b>468?508+(b-468)*1.2:W(b),Ya=W;
+const lerp=(m,v)=>{let i=1;while(i<m.length-1&&v>m[i][0])i++;const p=m[i-1],q=m[i];return v>m[m.length-1][0]?v+q[1]-q[0]:p[1]+(v-p[0])*(q[1]-p[1])/(q[0]-p[0])};
+const LAT={а:'a',б:'b',в:'v'};
+const N={},cells={};let uid=0;
+const node=(id,o)=>N[id]=Object.assign({id,adj:[]},o);
 const link=(a,b,w,t)=>{N[a].adj.push([b,w,t]);N[b].adj.push([a,w,t])};
-const LINE={L:{k:'y',c:76},R:{k:'x',c:76},S:{k:'y',c:304}};
-for(const f of FLOORS){
-  const corr={L:[],R:[],S:[]};
-  const J1=node(f+':J1',{f,x:76,y:76,kind:'c'}),J2=node(f+':J2',{f,x:304,y:76,kind:'c'});
-  corr.L.push(J1.id);corr.R.push(J1.id,J2.id);corr.S.push(J2.id);
-  for(const [id,x,y,l] of [['Lend',76,516,'L'],['Ltop',76,28,'L'],['Rend',384,76,'R'],['Send',304,292,'S']]){node(f+':'+id,{f,x,y,kind:'c'});corr[l].push(f+':'+id)}
-  const add=(c,line)=>{
-    cells[f].push(c);
-    const L=LINE[line],cx=c.x+c.w/2,cy=c.y+c.h/2;
-    const n=node(c.nid,{f,x:cx,y:cy,kind:c.cat==='st'?'stair':c.cat==='lift'?'lift':'room',cell:c});
-    const dx=L.k==='y'?L.c:cx,dy=L.k==='y'?cy:L.c;
-    const d=node(c.nid+':d',{f,x:dx,y:dy,kind:'c'});
-    link(n.id,d.id,Math.hypot(cx-dx,cy-dy)+(c.cat==='lift'?110:0),'w');
-    corr[line].push(d.id);
+const byKey={};
+for(const f of FL){
+  const list=cells[f]=[],ln={A:[],B:[],C:[],E:[]},cb=f===4?530:475;
+  // холл: центральная лестница стоит посреди прохода, маршрут её огибает
+  const pass=f===1?50:12;
+  const pt=(l,c)=>l==='A'?{u:33,v:c,x:c>=222&&c<=274?Xb(pass):Xb(33),y:Ya(c)}:l==='B'?{u:c,v:33,x:Xb(c),y:Ya(33)}:l==='C'?{u:cb,v:c,x:Xb(cb),y:Ya(c)}:{u:c,v:248,x:Xb(c),y:Ya(248)};
+  const cor=(l,c)=>{const id=f+':'+l+Math.round(c*10);if(!N[id]){node(id,Object.assign({f,kind:'c',l,c},pt(l,c)));ln[l].push(id)}return id};
+  const qid=f<5?f+':Q':null;if(qid)node(qid,{f,kind:'c',u:506,v:-115,x:Xb(506),y:Ya(-115)});
+  const add=(b0,b1,a0,a1,cat,key,name,label,l,c,cu)=>{
+    const x=Xb(b0),y=Ya(a0),o={cat,f,x,y,w:Xb(b1)-x,h:Ya(a1)-y,name,label:label||''};
+    list.push(o);if(!l)return o;
+    let k=key;while(N[f+':'+k])k+='_';
+    o.key=k;o.nid=f+':'+k;
+    const u=cu===undefined?(b0+b1)/2:cu,v=(a0+a1)/2;
+    node(o.nid,{f,u,v,x:x+o.w/2,y:y+o.h/2,kind:cat==='st'?'stair':cat==='lift'?'lift':'room',cell:o,name});
+    const d=l==='Q'?qid:cor(l,c);o.door=d;
+    link(o.nid,d,Math.min(40,Math.hypot(u-N[d].u,v-N[d].v))+(cat==='lift'?110:0),'w');
+    byKey[/^(st|lift|wc)/.test(k)?k+f:k]=byKey[/^(st|lift|wc)/.test(k)?k+f:k]||o;return o;
   };
-  for(const [k,cat,x,y,w,h,line,name] of FIX)add({key:k,nid:f+':'+k,cat,x,y,w,h,name,label:'',fix:1,f},line);
-  for(const [sk,[line,side,a,b]] of Object.entries(SP)){
-    const items=F[f][sk]||[];const tot=items.reduce((s,i)=>s+(i[2]||1),0);let p=a;
-    for(const it of items){
-      const [id,cat,w=1,name,short]=it;const q=p+(b-a)*(w/tot);
-      const lo=Math.min(p,q),hi=Math.max(p,q);let r;
-      if(line==='L')r=side==='w'?[16,lo,48,hi-lo]:[88,lo,48,hi-lo];
-      else if(line==='R')r=side==='n'?[lo,16,hi-lo,48]:[lo,88,hi-lo,48];
-      else r=[316,lo,76,hi-lo];
-      const key=id||('u'+(uid++));
-      add({key,nid:f+':'+key,cat,x:r[0],y:r[1],w:r[2],h:r[3],f,label:short||(id&&/^\d/.test(id)?id:''),name:name||(id?'Аудитория '+(short||id):CAT[cat][0]),anon:!id},line);
-      p=q;
-    }
+  const room=(cat,num,name,short)=>num?[num.replace(/[абв]/g,m=>LAT[m]),name||'Аудитория '+num,short||(name?'':num)]:cat==='wc'?['wc'+(uid++),'Туалет','WC']:[null];
+  cor('A',5);cor('A',214);cor('A',222);cor('A',274);cor('A',282);cor('A',33);cor('B',33);cor('B',466);
+  link(f+':A330',f+':B330',0,'w');
+  if(f===4)cor('B',478);if(f===2||f===4||f===5)cor('A',588);if(f===3)cor('A',700);
+  if(f>1&&f!==4){cor('B',475);cor('C',33);link(f+':B4750',f+':C330',0,'w')}
+  if(f===2)cor('C',-60);
+  if(f===3||f===4){const t=cor('C',-115);link(t,qid,Math.abs(cb-506),'w')}
+  if(f===4)cor('C',-15);
+  if(f===1){cor('E',50);cor('A',248);link('1:E500','1:A2480',17,'w')}
+  const S=F[f],an=AN[f];
+  for(const s of ['AL','AR','BU','BL'])for(const [p,q,cat,num,nm,sh] of S[s]){
+    const m=an[s[0]==='A'?'a':'b'],lo=lerp(m,p),hi=lerp(m,q),L=s[1]==='L'&&s[0]==='A'||s[1]==='U',c0=L?0:38,c1=L?28:66;
+    const [key,name,label]=room(cat,num,nm,sh);
+    let dc=(lo+hi)/2;
+    if(s==='AR'&&f>1&&dc>222&&dc<276)dc=dc<249?Math.min(219,hi-3):Math.max(277,lo+3);
+    if(s==='BL'&&f===4&&lo>=478)dc=478;
+    if(s==='AR'&&f>1&&dc===219&&lo>219)dc=lo+2;
+    if(s[0]==='A')add(c0,c1,lo,hi,cat,key,name,label,key&&'A',dc);else add(lo,hi,c0,c1,cat,key,name,label,key&&'B',dc);
   }
-  for(const [l,ids] of Object.entries(corr)){
-    const k=LINE[l].k;ids.sort((a,b)=>N[a][k]-N[b][k]);
-    for(let i=1;i<ids.length;i++){
-      const a=N[ids[i-1]],b=N[ids[i]],cl=CLOSED[f];
-      if(cl&&l==='R'&&Math.max(a.x,b.x)>cl[0]&&Math.min(a.x,b.x)<cl[1])continue;
-      link(a.id,b.id,Math.abs(a[k]-b[k]),'w');
-    }
+  for(const [b0,b1,a0,a1,cat,num,nm,sh,l,c] of BL[f]){const [key,name,label]=room(cat,num,nm,sh);add(b0,b1,a0,a1,cat,key,name,label,key&&l,c)}
+  // лестницы, лифт, туалет у лифта
+  add(0,28,12,38,'wc','wcL','Туалет','WC','A',31);
+  add(0,28,0,12,'st','stV',STN.stV,'','A',6);
+  add(15,28,12.5,22,'lift','lift','Лифт','Лифт','A',17);
+  add(20,34,226,270,'st','stM',STN.stM,'','A',f===1?248:250,f===1?24:42);
+  add(0,28,304,f===3?313:320,'st','stB',STN.stB,'','A',f===3?308:311);
+  add(0,28,568,588,'st','stA',STN.stA,'','A',578);
+  add(305,320,0,28,'st','stG',STN.stG,'','B',312);
+  add(453,468,-14,28,'st','stD',STN.stD,'','B',460);
+  if(f<5)add(468,498,-131,-119,'st','stF',STN.stF,'','Q');
+  if(f>1&&f<5)add(8,38,684,700,'st');
+  if(f===1){add(66,72,222,275,'st');add(48,80,29,33,'st')}
+  if(f===4){add(126,158,22,28,'st');add(232,250,22,28,'st')}
+  // рёбра коридоров
+  for(const [l,ids] of Object.entries(ln)){
+    ids.sort((p,q)=>N[p].c-N[q].c);
+    for(let i=1;i<ids.length;i++){const p=N[ids[i-1]],q=N[ids[i]];
+      if((GAP[f]||[]).some(g=>g[0]===l&&q.c>g[1]&&p.c<g[2]))continue;
+      link(p.id,q.id,q.c-p.c,'w')}
   }
 }
 for(let f=1;f<5;f++){
-  for(const s of ['stA','stB','stC','stD','stE'])link(f+':'+s,(f+1)+':'+s,72,'st');
-  link(f+':lift',(f+1)+':lift',29,'lift');
+  for(const s of ['stV','stM','stB','stA','stG','stD','stF'])if(f<4||s!=='stF')if(s!=='stA'||f>2)link(f+':'+s,(f+1)+':'+s,80,'st');
+  link(f+':lift',(f+1)+':lift',32,'lift');
 }
-// searchable places
-const PL=[];
-for(const f of FLOORS)for(const c of cells[f])if(!c.anon&&c.cat!=='st'&&c.cat!=='lift'&&c.cat!=='wc')PL.push(c);
-const hk=c=>c.fix?c.key+c.f:c.key;
-const byHk={};for(const f of FLOORS)for(const c of cells[f])byHk[hk(c)]=c;
+link('1:enter','1:enter2',900,'out');
+const PL=[];for(const f of FL)for(const c of cells[f])if(c.nid&&!/^(st|lift|wc)/.test(c.key))PL.push(c);
 
-function dijkstra(src,isGoal,acc){
-  const dist={[src]:0},prev={},done=new Set();const open=[src];
+function dijkstra(src,goal,acc){
+  const D={[src]:0},P={},done={},open=[src];
   while(open.length){
-    let bi=0;for(let i=1;i<open.length;i++)if(dist[open[i]]<dist[open[bi]])bi=i;
-    const u=open.splice(bi,1)[0];if(done.has(u))continue;done.add(u);
-    if(u!==src&&isGoal(N[u])){const p=[u];while(p[0]!==src)p.unshift(prev[p[0]]);return {path:p.map(i=>N[i]),cost:dist[u]}}
+    let b=0;for(let i=1;i<open.length;i++)if(D[open[i]]<D[open[b]])b=i;
+    const u=open.splice(b,1)[0];if(done[u])continue;done[u]=1;
+    if(u!==src&&goal(N[u])){const p=[u],t=[];while(p[0]!==src){const [q,ty,w]=P[p[0]];t.unshift([ty,w]);p.unshift(q)}return {path:p.map(i=>N[i]),ed:t}}
     for(const [v,w,t] of N[u].adj){
       if(acc&&t==='st')continue;
-      // only pass through a cell (room) if it is the target — rooms are dead ends
-      if(N[v].kind==='room'&&!isGoal(N[v]))continue;
-      const nd=dist[u]+w;if(dist[v]===undefined||nd<dist[v]){dist[v]=nd;prev[v]=u;open.push(v)}
+      if(N[v].kind==='room'&&!goal(N[v])&&!/enter/.test(v))continue; // аудитории не проходные
+      const d=D[u]+w;if(D[v]===undefined||d<D[v]){D[v]=d;P[v]=[u,t,w];open.push(v)}
     }
   }
   return null;
 }
 
-// ---------- directions ----------
-const SN={stA:'А',stB:'Б',stC:'В',stD:'Г',stE:'Д'};
-const sub=(a,b)=>({x:b.x-a.x,y:b.y-a.y});
-const crs=(a,b)=>a.x*b.y-a.y*b.x,dot=(a,b)=>a.x*b.x+a.y*b.y,len=a=>Math.hypot(a.x,a.y);
-const m5=u=>Math.max(5,Math.round(u/U/5)*5);
-function simp(pts){
-  const o=[pts[0]];
-  for(let i=1;i<pts.length;i++){
-    const p=pts[i];if(len(sub(o[o.length-1],p))<.5)continue;
-    if(o.length>1){const a=sub(o[o.length-2],o[o.length-1]),b=sub(o[o.length-1],p);if(Math.abs(crs(a,b))<1e-6&&dot(a,b)>0){o[o.length-1]=p;continue}}
-    o.push(p);
-  }
-  return o;
-}
-const turn=(a,b)=>crs(a,b)>0?'направо':'налево';
-const side=(a,b)=>crs(a,b)>0?'справа':'слева';
+// ---------- описание пути ----------
+const sub=(a,b)=>({x:b.u-a.u,y:b.v-a.v}),crs=(a,b)=>a.x*b.y-a.y*b.x,dot=(a,b)=>a.x*b.x+a.y*b.y,len=a=>Math.hypot(a.x,a.y);
+const mt=u=>{const m=u/UM;return m<10?Math.max(1,Math.round(m)):Math.round(m/5)*5};
+const turn=(a,b)=>Math.abs(crs(a,b))<.12*len(a)*len(b)?(dot(a,b)>0?'':'назад'):crs(a,b)>0?'направо':'налево';
 const cap=s=>s[0].toUpperCase()+s.slice(1);
-function walkText(run,first,arrive){
-  const pts=simp(run),s=[];for(let i=1;i<pts.length;i++)s.push(sub(pts[i-1],pts[i]));
-  const end=run[run.length-1],en=end.cell?end.cell.name:'';
-  let t=first?(run[0].kind==='room'?'Выйдите в коридор':'Выйдите в коридор'):(arrive==='lift'?'Из лифта выйдите в коридор':'С лестницы выйдите в коридор');
-  if(s.length<2)return t+'. '+en+' рядом.';
-  if(s.length===2)return t+' — '+en+' прямо напротив.';
-  const mid=[];
-  for(let i=1;i<s.length-1;i++)mid.push((i===1?'поверните '+turn(s[i-1],s[i])+' и пройдите ':'затем '+turn(s[i-1],s[i])+' — ')+m5(len(s[i]))+' м');
-  return t+', '+mid.join(', ')+'. '+cap(en)+' будет '+side(s[s.length-2],s[s.length-1])+'.';
+function walkText(run,arr){
+  const A=run[0],Z=run[run.length-1],exit=A.cell&&run[1].id===A.cell.door&&!/enter/.test(A.key||A.id),into=Z.cell&&run[run.length-2].id===Z.cell.door;
+  const mid=run.slice(exit?1:0,into?-1:undefined),seg=[];
+  for(let i=1;i<mid.length;i++){const s=sub(mid[i-1],mid[i]);if(len(s)<1)continue;const l=seg[seg.length-1];if(l&&!turn(l,s))seg[seg.length-1]={x:l.x+s.x,y:l.y+s.y};else seg.push(s)}
+  const out=exit?sub(A,run[1]):null,inn=into?sub(run[run.length-2],Z):null,p=[];
+  if(exit)p.push(arr==='lift'?'Выйдите из лифта':arr==='st'?'С лестницы выйдите в коридор':'Выйдите в коридор');
+  seg.forEach((s,i)=>{const t=i?turn(seg[i-1],s):out?turn(out,s):'';p.push((t==='назад'?'развернитесь и пройдите ':t?'поверните '+t+' и пройдите ':'пройдите прямо ')+mt(len(s))+' м')});
+  let r=p.length?cap(p.join(', '))+'. ':'';
+  if(into){const l=seg[seg.length-1]||out,t=l&&len(inn)>1?turn(l,inn):'';r+=cap(Z.name)+' будет '+(t==='направо'?'справа':t==='налево'?'слева':'прямо перед вами')+'.'}
+  return r;
 }
-function build(path){
-  const runs=[];for(const n of path){const r=runs[runs.length-1];if(r&&r[0].f===n.f)r.push(n);else runs.push([n])}
-  const keep=runs.filter((r,i)=>!(r.length===1&&i>0&&i<runs.length-1));
-  const steps=[{f:path[0].f,c:'start',t:'Старт',p:path[0].cell.name+', '+path[0].f+' этаж'}];
-  let walk=0,sec=0,arrive=null;
-  keep.forEach((r,i)=>{
-    if(r.length>1){
-      for(let j=1;j<r.length;j++)walk+=Math.hypot(r[j].x-r[j-1].x,r[j].y-r[j-1].y);
-      steps.push({f:r[0].f,c:'w',t:i===keep.length-1?'До цели':'По коридору',p:walkText(r,i===0,arrive)});
-    }
-    const nx=keep[i+1];
-    if(nx){
-      const n=r[r.length-1],d=nx[0].f-n.f,up=d>0,fl=Math.abs(d);
-      if(n.kind==='lift'){arrive='lift';sec+=45+6*fl;steps.push({f:n.f,to:nx[0].f,c:'v',t:'Лифт',p:(up?'Поднимитесь':'Спуститесь')+' на '+nx[0].f+' этаж, кнопка «'+nx[0].f+'»'})}
-      else{arrive='st';sec+=15*fl;steps.push({f:n.f,to:nx[0].f,c:'v',t:'Лестница '+SN[n.cell.key],p:(up?'Поднимитесь':'Спуститесь')+' на '+nx[0].f+' этаж'})}
-    }
-  });
-  const last=path[path.length-1];
-  steps.push({f:last.f,c:'end',t:'Вы на месте',p:last.cell.name+(last.cell.cat!=='x'&&CAT[last.cell.cat]&&!last.cell.fix?' · '+CAT[last.cell.cat][0]:'')});
-  sec+=walk/U/WALK;
-  return {path,runs,steps,m:Math.round(walk/U),min:Math.max(1,Math.round(sec/60)),floors:[...new Set(path.map(n=>n.f))],seq:keep.map(r=>r[0].f).filter((f,i,a)=>f!==a[i-1])};
+function build({path,ed}){
+  const runs=[[path[0]]],br=[];
+  for(let i=1;i<path.length;i++){if(ed[i-1][0]!=='w'){br.push(ed[i-1][0]);runs.push([path[i]])}else runs[runs.length-1].push(path[i])}
+  const steps=[];let walk=0,sec=0,arr=null;
+  ed.forEach(([t,w],i)=>{if(t==='st')sec+=16;else if(t==='lift')sec+=6;else walk+=path[i].kind==='lift'||path[i+1].kind==='lift'?w-110:w});
+  const seq=[path[0].f];
+  for(let i=0;i<runs.length;i++){
+    const r=runs[i];
+    if(r.length>1)steps.push({f:r[0].f,c:'w',t:i===runs.length-1?'Последний отрезок':'По коридору',p:walkText(r,arr)});
+    if(i===runs.length-1)break;
+    const k=br[i];
+    if(k==='out'){steps.push({f:1,c:'v',t:'Через улицу',p:'Выйдите из корпуса и дойдите до входа: '+runs[i+1][0].name.toLowerCase()+'.'});arr=null;continue}
+    let j=i;while(j+1<runs.length&&br[j]===k&&(j===i||runs[j].length===1))j++;
+    const a=r[r.length-1],to=runs[j][0].f,up=to>a.f;arr=k;if(k==='lift')sec+=40;
+    steps.push({f:a.f,to,c:'v',t:k==='lift'?'Лифт':a.name,p:(up?'Поднимитесь':'Спуститесь')+' на '+to+' этаж.'});
+    seq.push(to);i=j-1;
+  }
+  const z=path[path.length-1];steps.push({f:z.f,c:'end',t:'Вы на месте',p:z.name+'.'});
+  sec+=walk/UM/WALK;
+  const ids=path.map(n=>n.id);
+  return {path,runs,steps,seq,m:mt(walk),min:Math.max(1,Math.round(sec/60)),stairs:ids.includes('1:E500')&&path.some(n=>n.l==='E'&&n.c>66)};
 }
 
-// ---------- state ----------
-const S={from:N['1:enter'],to:null,floor:1,acc:false,route:null,sel:null,vb:null};
-const $=i=>document.getElementById(i);
-const svg=$('svg'),ns='http://www.w3.org/2000/svg';
+// ---------- состояние ----------
+const S={from:N['1:enter'],to:null,floor:1,acc:false,route:null,pick:false,vb:null,steps:true};
+try{S.steps=localStorage.getItem('cn-steps')!=='0'}catch(e){}
+const $=i=>document.getElementById(i),svg=$('svg');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const tg=()=>window.Telegram&&window.Telegram.WebApp;
+const buzz=()=>{try{tg()?.HapticFeedback?.impactOccurred('light')}catch(e){}};
+let tt;const toast=t=>{$('toast').textContent=t;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,2600)};
 
-function route(){
+function go(f){
   S.route=null;
-  if(S.from&&S.to&&S.from!==S.to){
-    const tgt=S.to;
-    const r=dijkstra(S.from.id,n=>n===tgt,S.acc);
-    if(r){S.route=build(r.path);try{tg()?.HapticFeedback?.impactOccurred('light')}catch(e){}}
-  }
+  if(S.from&&S.to&&S.from!==S.to){const z=S.to,r=dijkstra(S.from.id,n=>n===z,S.acc);if(r)S.route=build(r)}
+  S.floor=f||(S.from||S.to).f;fields();sheet();draw();view();
 }
-function nearest(cat){
-  const r=dijkstra(S.from.id,n=>n.cell&&n.cell.cat===cat,S.acc);
-  if(r){S.to=r.path[r.path.length-1];go(S.from.f)}
-}
-function go(f){route();S.sel=S.to;setFloor(S.route?S.route.path[0].f:(f||S.floor),true);sheet();fields()}
+function nearest(cat){const r=dijkstra(S.from.id,n=>n.cell&&n.cell.cat===cat,S.acc);if(r){S.to=r.path[r.path.length-1];go()}else toast('Без лестниц до туалета отсюда не дойти')}
+function setFloor(f){S.floor=f;draw();view();if(S.route)sheet()}
+function setPick(on){S.pick=on;$('hint').hidden=!on;$('ftag').hidden=on;$('pickb').setAttribute('aria-pressed',on);draw()}
 
-// ---------- map ----------
-function setFloor(f,fit){S.floor=f;draw();if(fit)fitView();floorsUI()}
-function floorsUI(){
-  const rf=S.route?S.route.floors:[];
-  $('floors').innerHTML=[...FLOORS].reverse().map(f=>`<button data-f="${f}" class="${f===S.floor?'on ':''}${rf.includes(f)&&f!==S.floor?'r':''}" aria-label="${f} этаж">${f}</button>`).join('');
-  const tag={1:'Вход, столовая, приёмная',2:'Библиотека, факультеты О и Е',3:'Факультеты Р и О',4:'Деканат Р, факультет Е',5:'Факультет А, Китайский проект'}[S.floor];
-  $('ftag').innerHTML=`${S.floor} этаж<small>${tag}</small>`;
-  const nx=nextFloor();const b=$('next');
-  if(nx){b.textContent='Дальше: '+nx+' этаж →';b.dataset.f=nx;b.classList.add('on')}else b.classList.remove('on');
-}
-function nextFloor(){
-  if(!S.route)return null;const R=S.route.runs,k=R.filter((r,i)=>r.length>1||i===0||i===R.length-1).map(r=>r[0].f);
-  const i=k.lastIndexOf(S.floor);return i>=0&&i<k.length-1?k[i+1]:null;
+// ---------- карта ----------
+const box=f=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const q of cells[f]){a=Math.min(a,q.x);b=Math.min(b,q.y);c=Math.max(c,q.x+q.w);d=Math.max(d,q.y+q.h)}return [a,b,c,d]};
+function label(c){
+  if(!c.label)return '';
+  const l=c.label==='ЦНТТС'?36:0; // слева в этом блоке лестница
+  const cx=c.x+l+(c.w-l)/2,cy=c.y+c.h/2,ws=c.label.split(' '),n=Math.max(...ws.map(s=>s.length)),rot=c.w<c.h&&c.w<n*6.2&&ws.length===1;
+  const [w,h]=rot?[c.h,c.w]:[c.w-l,c.h],fs=Math.min(15,(w-4)/(n*.6),(h-1)/(ws.length*1.02));
+  const col=/^(st|in|lift)$/.test(c.cat)?'#fff':c.cat==='x'?'var(--rxt)':'#0D2242';
+  return `<text ${rot?`transform="rotate(-90 ${cx} ${cy})"`:''} text-anchor="middle" font-size="${fs.toFixed(1)}" fill="${col}">${ws.map((s,i)=>`<tspan x="${cx}" y="${(cy+fs*(.35+i-(ws.length-1)/2)).toFixed(1)}">${esc(s)}</tspan>`).join('')}</text>`;
 }
 function draw(){
-  const f=S.floor,o=[];
-  o.push(`<path d="M16 16H392V300H292V136H136V524H16Z" fill="var(--wall)" stroke="var(--wall)" stroke-width="10" stroke-linejoin="round"/>`);
-  o.push(`<g fill="var(--cor)"><rect x="64" y="16" width="24" height="508"/><rect x="64" y="64" width="328" height="24"/><rect x="292" y="88" width="24" height="212"/></g>`);
+  const f=S.floor,o=[],end=f===5?596:588,R=(b0,b1,a0,a1)=>`M${Xb(b0)} ${Ya(a0)}H${Xb(b1)}V${Ya(a1)}H${Xb(b0)}Z`;
+  let d=R(0,66,0,end)+R(0,468,0,66);
+  if(f>1&&f<5)d+=R(8,58,end,705);
+  d+=f===1?R(468,540,-65,66)+R(468,540,-131,-106)+R(66,142,190,305):f===5?R(468,540,-38,66):R(468,540,-131,66);
+  o.push(`<path d="${d}" fill="var(--cor)" stroke="var(--wall)" stroke-width="9" stroke-linejoin="round"/><path d="${d}" fill="var(--cor)"/>`);
   for(const c of cells[f]){
-    const col=CAT[c.cat][1],dark=c.cat==='st'||c.cat==='in'||c.cat==='lift';
-    const sel=S.to&&S.to.cell===c||S.sel&&S.sel.cell===c;
-    o.push(`<g class="cell${sel?' sel':''}" data-n="${c.nid}"><rect x="${c.x+1.5}" y="${c.y+1.5}" width="${c.w-3}" height="${c.h-3}" rx="3" fill="${col}"/>`);
-    if(c.cat==='st'){const n=Math.max(3,Math.floor((c.w>c.h?c.w:c.h)/7));for(let i=1;i<n;i++){const t=i/n;o.push(c.w>c.h?`<line x1="${c.x+c.w*t}" y1="${c.y+5}" x2="${c.x+c.w*t}" y2="${c.y+c.h-5}" stroke="#6B7386" stroke-width="1"/>`:`<line x1="${c.x+5}" y1="${c.y+c.h*t}" x2="${c.x+c.w-5}" y2="${c.y+c.h*t}" stroke="#6B7386" stroke-width="1"/>`)}
-      o.push(`<text x="${c.x+c.w/2}" y="${c.y+c.h/2+4}" text-anchor="middle" font-size="12" font-weight="800" fill="#fff" paint-order="stroke" stroke="#3B4254" stroke-width="3">${SN[c.key]}</text>`)}
-    else if(c.cat==='lift')o.push(`<text x="${c.x+c.w/2}" y="${c.y+c.h/2+4}" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">ЛИФТ</text>`);
-    else if(c.cat==='wc')o.push(`<text x="${c.x+c.w/2}" y="${c.y+c.h/2+4}" text-anchor="middle" font-size="10" font-weight="800" fill="#7A3E83">WC</text>`);
-    else if(c.label){const fs=c.label.length>6?8:c.label.length>4?9:10;o.push(`<text x="${c.x+c.w/2}" y="${c.y+c.h/2+3.5}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="${dark?'#fff':c.cat==='x'?'var(--rxt)':'#0D2242'}">${esc(c.label)}</text>`)}
-    o.push('</g>');
+    const sel=S.to&&S.to.cell===c;
+    o.push(`<g class="cell${c.nid?' on':''}"${c.nid?` data-n="${c.nid}"`:` data-a="${c.cat}"`}><rect x="${c.x}" y="${c.y}" width="${c.w}" height="${c.h}" fill="${CAT[c.cat][1]}" stroke="${sel?'var(--pin)':'var(--wall)'}" stroke-width="${sel?4:1.6}"/>`);
+    if(c.cat==='st'){const hz=c.w>c.h,L=hz?c.w:c.h;let p='';for(let t=5;t<L-1;t+=5)p+=hz?`M${c.x+t} ${c.y+2}v${c.h-4}`:`M${c.x+2} ${c.y+t}h${c.w-4}`;o.push(`<path d="${p}" stroke="#8590A8" stroke-width="1"/>`)}
+    o.push(label(c)+'</g>');
   }
-  if(f===1)o.push(`<g fill="var(--brand)"><path d="M168 446h-22v-8l-14 12 14 12v-8h22z"/></g><text x="150" y="478" font-size="10" font-weight="800" fill="var(--brand)">вход</text>`);
-  const cl=CLOSED[f];
-  if(cl)o.push(`<g><rect x="${cl[0]+12}" y="64" width="20" height="24" fill="url(#hz)"/><rect x="${cl[0]+12}" y="64" width="20" height="24" fill="none" stroke="var(--hot)" stroke-width="1.5"/><text x="${cl[0]+22}" y="150" text-anchor="middle" font-size="9" font-weight="800" fill="var(--hot)">ремонт</text><line x1="${cl[0]+22}" y1="141" x2="${cl[0]+22}" y2="90" stroke="var(--hot)" stroke-width="1"/></g>`);
-  // route
+  const mk=(n,h,dy)=>`<g class="mk" data-x="${n.x}" data-y="${n.y}">${h}</g>`;
+  const pill=(t,y,c)=>{const w=t.length*7.6+18;return `<rect x="${-w/2}" y="${y-12}" width="${w}" height="24" rx="12" fill="${c}" stroke="#fff" stroke-width="1.5"/><text y="${y+4.5}" text-anchor="middle" font-size="13" fill="#fff">${t}</text>`};
+  let m='';
   if(S.route){
-    const runs=S.route.runs;
-    for(const r of runs)if(r[0].f===f&&r.length>1)o.push(`<polyline class="route ani" points="${r.map(n=>n.x+','+n.y).join(' ')}"/>`);
-    runs.forEach((r,i)=>{
-      if(r[0].f!==f)return;const nx=runs[i+1],pv=runs[i-1],e=r[r.length-1];
-      if(nx&&(e.kind==='stair'||e.kind==='lift')){const up=nx[0].f>f;let t=nx[0].f;let k=i+1;while(runs[k]&&runs[k].length===1&&runs[k+1]){k++;t=runs[k][0].f}o.push(pill(e.x,e.y-20,(up?'↑ ':'↓ ')+t+' эт.','var(--navy)'))}
-    });
-    const a=S.route.path[0],b=S.route.path[S.route.path.length-1];
-    if(b.f===f)o.push(`<g transform="translate(${b.x} ${b.y})"><path d="M0 4C-6-3-11-7-11-13a11 11 0 0 1 22 0C11-7 6-3 0 4Z" fill="var(--hot)" stroke="#fff" stroke-width="2"/><circle cy="-13" r="4" fill="#fff"/></g>`);
+    const {runs,path}=S.route;
+    for(const r of runs)if(r[0].f===f&&r.length>1){const p=r.map(n=>n.x.toFixed(1)+','+n.y.toFixed(1)).join(' ');o.push(`<polyline class="route" points="${p}" stroke="#fff" stroke-width="9"/><polyline class="route" points="${p}" stroke="#0377C8" stroke-width="6"/><polyline class="route ani" points="${p}" stroke="#fff" stroke-width="2.5"/>`)}
+    for(const s of S.route.steps)if(s.to&&s.f===f){const r=runs.find((r,i)=>r[0].f===f&&runs[i+1]&&runs[i+1][0].f!==f&&(r.length>1||i===0));if(r)m+=mk(r[r.length-1],pill((s.to>f?'↑ ':'↓ ')+s.to+' этаж',-20,'#0D2242'))}
   }
-  if(S.from&&S.from.f===f){const a=S.from;o.push(`<circle class="pulse" cx="${a.x}" cy="${a.y}" r="9" fill="var(--brand)"/><circle cx="${a.x}" cy="${a.y}" r="7" fill="var(--brand)" stroke="#fff" stroke-width="2.5"/>`);
-    if(!S.route||S.route.path[0].f===f)o.push(pill(a.x,a.y+22,'Вы здесь','var(--brand)'))}
-  svg.innerHTML=`<defs><pattern id="hz" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#fff"/><rect width="3" height="6" fill="#FF5A3C"/></pattern></defs>`+o.join('');
-  applyVB();
+  if(S.from.f===f)m+=mk(S.from,`<circle class="pulse" r="11" fill="#0377C8"/><circle r="9" fill="#0377C8" stroke="#fff" stroke-width="3"/>`+(S.pick?'':pill('Вы здесь',24,'#0377C8')));
+  if(S.to&&S.to.f===f)m+=mk(S.to,'<path d="M0 2C-7-7-13-12-13-19a13 13 0 0 1 26 0C13-12 7-7 0 2Z" fill="#F0492A" stroke="#fff" stroke-width="2"/><circle cy="-19" r="4.5" fill="#fff"/>');
+  svg.innerHTML=o.join('')+m;
+  const rf=S.route?S.route.seq:[];
+  $('floors').innerHTML=[...FL].reverse().map(i=>`<button data-f="${i}" class="${i===f?'on':rf.includes(i)?'r':''}" aria-label="${i} этаж">${i}</button>`).join('');
+  $('ftag').textContent=f+' этаж';
+  const q=S.route?S.route.seq:[],i=q.lastIndexOf(f),nx=i>=0&&i<q.length-1?q[i+1]:null;
+  $('next').hidden=!nx||S.pick;if(nx){$('next').textContent='Дальше: '+nx+' этаж';$('next').dataset.f=nx}
+  apply();
 }
-function pill(x,y,t,c){const w=t.length*6+14;return `<g transform="translate(${x} ${y})"><rect x="${-w/2}" y="-10" width="${w}" height="20" rx="10" fill="${c}"/><text y="4" text-anchor="middle" font-size="11" font-weight="800" fill="#fff">${esc(t)}</text></g>`}
-
-// pan & zoom via viewBox
-const FULL={x:0,y:0,w:408,h:540};
-function fitView(){
-  const r=svg.getBoundingClientRect();const pad=10,ar=r.width/Math.max(1,r.height);
-  let w=FULL.w+pad*2,h=FULL.h+pad*2;if(w/h<ar)w=h*ar;else h=w/ar;
-  // leave room for the floor switcher on the right
-  w*=1.04;h*=1.04;
-  S.vb={x:FULL.x+FULL.w/2-w/2+w*0.04,y:FULL.y+FULL.h/2-h/2,w,h};applyVB();
+function fit(x0,y0,x1,y1){
+  const r=$('map').getBoundingClientRect();if(!r.width||!r.height)return;
+  const L=14,T=44,uw=Math.max(60,r.width-L-68),uh=Math.max(60,r.height-T-66);
+  const k=Math.min(2,uw/(x1-x0),uh/(y1-y0));
+  S.vb={x:(x0+x1)/2-(L+uw/2)/k,y:(y0+y1)/2-(T+uh/2)/k,w:r.width/k,h:r.height/k};apply();
 }
-function applyVB(){if(S.vb)svg.setAttribute('viewBox',`${S.vb.x} ${S.vb.y} ${S.vb.w} ${S.vb.h}`)}
+function view(all){
+  const p=[];if(!all&&S.route)for(const r of S.route.runs)if(r[0].f===S.floor)p.push(...r);
+  if(!p.length)return fit(...box(S.floor));
+  const X=p.map(n=>n.x),Y=p.map(n=>n.y),q=46;fit(Math.min(...X)-q,Math.min(...Y)-q,Math.max(...X)+q,Math.max(...Y)+q);
+}
+function apply(){
+  if(!S.vb)return;svg.setAttribute('viewBox',`${S.vb.x} ${S.vb.y} ${S.vb.w} ${S.vb.h}`);
+  const k=S.vb.w/(svg.clientWidth||1);for(const g of svg.querySelectorAll('.mk'))g.setAttribute('transform',`translate(${g.dataset.x} ${g.dataset.y}) scale(${k})`);
+}
 function zoom(k,cx,cy){
-  const v=S.vb;const r=svg.getBoundingClientRect();
-  const px=cx===undefined?.5:(cx-r.left)/r.width,py=cy===undefined?.5:(cy-r.top)/r.height;
-  const nw=Math.min(900,Math.max(110,v.w*k)),kk=nw/v.w;
-  S.vb={x:v.x+(v.w-nw)*px,y:v.y+(v.h-v.h*kk)*py,w:nw,h:v.h*kk};applyVB();
+  const v=S.vb,r=svg.getBoundingClientRect(),px=cx===undefined?.5:(cx-r.left)/r.width,py=cy===undefined?.5:(cy-r.top)/r.height;
+  k=Math.min(2600,Math.max(110,v.w*k))/v.w;S.vb={x:v.x+v.w*(1-k)*px,y:v.y+v.h*(1-k)*py,w:v.w*k,h:v.h*k};apply();
+}
+// любая точка коридора: проекция касания на ближайший отрезок
+function corridorPoint(x,y){
+  let best=null;
+  for(const n of Object.values(N))if(n.f===S.floor&&n.kind==='c')for(const [id,w,t] of n.adj){
+    const m=N[id];if(m.f!==n.f||m.kind!=='c'||t!=='w'||n.id>m.id)continue;
+    const dx=m.x-n.x,dy=m.y-n.y,q=dx*dx+dy*dy,s=q?Math.max(0,Math.min(1,((x-n.x)*dx+(y-n.y)*dy)/q)):0,d=Math.hypot(n.x+dx*s-x,n.y+dy*s-y);
+    if(!best||d<best.d)best={d,n,m,w,s};
+  }
+  if(!best||best.d>45)return null;
+  const {n,m,w,s}=best,id='p'+(uid++),mix=k=>n[k]+(m[k]-n[k])*s;
+  const p=node(id,{f:n.f,kind:'c',u:mix('u'),v:mix('v'),x:mix('x'),y:mix('y')});
+  link(id,n.id,w*s,'w');link(id,m.id,w*(1-s),'w');
+  let c=null,cd=1e9;for(const q of PL)if(q.f===p.f){const z=N[q.nid],d=Math.hypot(z.x-p.x,z.y-p.y);if(d<cd){cd=d;c=q}}
+  p.name='Точка на карте'+(c?' рядом: '+(c.label||c.name):'');
+  return p;
+}
+function tap(cx,cy){
+  const r=svg.getBoundingClientRect(),k=S.vb.w/r.width,x=S.vb.x+(cx-r.left)*k,y=S.vb.y+(cy-r.top)*k;
+  if(!S.pick&&S.from.f===S.floor&&Math.hypot(S.from.x-x,S.from.y-y)/k<20){setPick(true);buzz();return}
+  const g=document.elementFromPoint(cx,cy)?.closest('.cell'),n=g&&g.dataset.n?N[g.dataset.n]:null;
+  if(S.pick){
+    const p=n||(g&&g.dataset.a!=='st'?null:corridorPoint(x,y));
+    if(!p){toast(g?'Этого помещения нет в маршрутах, выберите аудиторию или коридор':'Коснитесь аудитории или коридора');return}
+    S.from=p;if(S.to===p)S.to=null;setPick(false);buzz();go(S.floor);return;
+  }
+  if(n){S.to=n;buzz();go(S.route||S.from.f===S.floor?0:0);return}
+  if(g)toast(g.dataset.a==='g'?'Служебное помещение':'На плане у этого помещения нет номера');
 }
 const ptr=new Map();let moved=0,pinch=0;
-svg.addEventListener('pointerdown',e=>{svg.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;if(ptr.size===2){const [a,b]=[...ptr.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y)}});
+svg.addEventListener('pointerdown',e=>{svg.setPointerCapture(e.pointerId);if(!ptr.size)moved=0;ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptr.size===2){const [a,b]=[...ptr.values()];pinch=Math.hypot(a.x-b.x,a.y-b.y);moved=99}document.activeElement?.blur?.()});
 svg.addEventListener('pointermove',e=>{
-  if(!ptr.has(e.pointerId))return;const p=ptr.get(e.pointerId),dx=e.clientX-p.x,dy=e.clientY-p.y;
-  if(ptr.size===1){const r=svg.getBoundingClientRect(),s=S.vb.w/r.width;S.vb.x-=dx*s;S.vb.y-=dy*s;applyVB();moved+=Math.abs(dx)+Math.abs(dy)}
-  p.x=e.clientX;p.y=e.clientY;
-  if(ptr.size===2){const [a,b]=[...ptr.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch)zoom(pinch/d,(a.x+b.x)/2,(a.y+b.y)/2);pinch=d;moved=99}
+  const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;moved+=Math.abs(dx)+Math.abs(dy);p.x=e.clientX;p.y=e.clientY;
+  if(ptr.size===1&&moved>7){const s=S.vb.w/svg.clientWidth;S.vb.x-=dx*s;S.vb.y-=dy*s;apply()}
+  if(ptr.size===2){const [a,b]=[...ptr.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch&&d)zoom(pinch/d,(a.x+b.x)/2,(a.y+b.y)/2);pinch=d}
 });
-const up=e=>{
-  const one=ptr.size===1;ptr.delete(e.pointerId);if(ptr.size<2)pinch=0;
-  if(e.type==='pointerup'&&one&&moved<8){const g=document.elementFromPoint(e.clientX,e.clientY)?.closest('.cell');if(g)pick(N[g.dataset.n])}
-};
+const up=e=>{const one=ptr.size===1&&ptr.has(e.pointerId);ptr.delete(e.pointerId);pinch=0;if(e.type==='pointerup'&&one&&moved<8)tap(e.clientX,e.clientY)};
 svg.addEventListener('pointerup',up);svg.addEventListener('pointercancel',up);
 svg.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY>0?1.15:1/1.15,e.clientX,e.clientY)},{passive:false});
-$('zin').onclick=()=>zoom(1/1.35);$('zout').onclick=()=>zoom(1.35);$('zfit').onclick=fitView;
+$('zin').onclick=()=>zoom(1/1.35);$('zout').onclick=()=>zoom(1.35);$('zfit').onclick=()=>view(true);
 $('floors').onclick=e=>{const b=e.target.closest('button');if(b)setFloor(+b.dataset.f)};
 $('next').onclick=()=>setFloor(+$('next').dataset.f);
-new ResizeObserver(()=>fitView()).observe($('map'));
+$('pickb').onclick=()=>{setPick(!S.pick);if(S.pick&&S.floor!==S.from.f&&!S.route)setFloor(S.from.f)};
+$('hx').onclick=()=>setPick(false);
+const ro=new ResizeObserver(()=>view());ro.observe($('map'));
 
-// ---------- selection & sheet ----------
-function pick(n){
-  if(!n||!n.cell)return;
-  if(n.kind==='stair'||n.kind==='lift'||n.cell.cat==='wc'){S.sel=n;S.to=n;go(S.floor);return}
-  S.to=n;go(S.floor);
-}
-const fmtCat=c=>c.fix?'':(CAT[c.cat]?CAT[c.cat][0]:'');
+// ---------- нижняя панель ----------
+const POP=['canteen','cloak','dean','read','admission'];
 function sheet(){
-  const el=$('sheet');let h='<button class="grab" id="grab" aria-label="Развернуть панель"></button>';
+  let h='';
   if(S.route){
-    const r=S.route,t=S.to.cell;
-    h+=`<h2>${esc(t.name)}</h2><div class="sub">${S.to.f} этаж${fmtCat(t)&&t.cat!=='x'?' · '+esc(fmtCat(t)):''}${t.label&&!t.name.includes(t.label)?' · ауд. '+esc(t.label):''}</div>`;
-    h+=`<div class="sum"><div><b class="h">${r.min}</b><span>мин</span></div><div><b>${r.m}</b><span>м</span></div><div><b>${r.seq.join('→')}</b><span>этаж</span></div></div>`;
-    if(S.acc)h+=`<div class="warn"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--hot)" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16v.01"/></svg><span>Маршрут <b>без лестниц</b>: только коридоры и лифт.</span></div>`;
-    else if(CLOSED[3]&&r.path.some(n=>n.f!==3)&&S.from.f===3&&S.to.f===3)h+=`<div class="warn"><span>На 3 этаже коридор закрыт на <b>ремонт</b> — маршрут проложен в обход через соседний этаж.</span></div>`;
-    h+='<ol>'+r.steps.map((s,i)=>`<li data-f="${s.to||s.f}" class="${s.c==='v'?'v':s.c==='end'?'end':''}${s.f===S.floor&&s.c!=='v'?' cur':''}"><span class="fb">${s.c==='v'?s.f+'→'+s.to:s.f+' эт'}</span><div><b>${esc(s.t)}</b><p>${esc(s.p)}</p></div></li>`).join('')+'</ol>';
-    h+=`<div class="row"><button class="btn" id="rev">Обратный путь</button><button class="btn" id="clr">Новый маршрут</button></div>`;
-  }else if(S.to&&S.to===S.from){
-    h+=`<h2>${esc(S.to.cell.name)}</h2><div class="sub">Вы уже здесь.</div><div class="row"><button class="btn" id="clr">Новый маршрут</button></div>`;
-  }else if(S.to){
-    h+=`<h2>Маршрут не найден</h2><div class="sub">В режиме «Без лестниц» сюда не попасть. Выключите режим и попробуйте снова.</div>`;
-  }else{
-    h+=`<h2>Куда идём?</h2><div class="sub">Введите номер аудитории или нажмите на неё на схеме.</div>`;
-    h+='<div class="chips">'+[['dean','Деканат Р','D'],['canteen','Столовая','adm'],['read','Читальный зал','L'],['admission','Приёмная комиссия','adm'],['411','Китайский проект','K'],['@wc','Ближайший туалет','wc']].map(([k,t,c])=>`<button class="chip" data-k="${k}"><i style="background:${CAT[c][1]}"></i>${t}</button>`).join('')+'</div>';
-  }
-  h+='<div class="legend">'+['A','O','E','P','I','K','D','L','adm'].map(c=>`<span><i style="background:${CAT[c][1]}"></i>${CAT[c][0]}</span>`).join('')+'</div>';
-  h+='<p class="note">Демо-версия: упрощённая схема одного корпуса на 5 этажей, расстояния примерные. Маршрут строится алгоритмом Дейкстры по графу коридоров, лестниц и лифта.</p>';
-  el.innerHTML=h;
+    const r=S.route,c=S.to.cell,ct=c&&/^(st|lift|wc|adm|in|x)$/.test(c.cat)?'':c?CAT[c.cat][0]:'';
+    h+=`<h2>${esc(S.to.name)}</h2><div class="sum"><span><b class="h">${r.min}</b> мин</span><span><b>≈${r.m}</b> м</span><span>${r.seq.length>1?'этажи':'этаж'} <b>${r.seq.join(' → ')}</b></span>${ct&&ct!==S.to.name?`<span>${ct}</span>`:''}</div>`;
+    if(S.acc&&r.stairs)h+='<p class="warn">У главного входа на плане отмечены ступени: они остаются на маршруте.</p>';
+    h+=`<div class="row"><button class="btn" id="stp" aria-expanded="${S.steps}">${S.steps?'Скрыть описание':'Показать описание'}</button><button class="btn" id="clr">Сбросить</button></div>`;
+    if(S.steps)h+='<ol>'+r.steps.map(s=>`<li class="${s.c}"><button data-f="${s.to||s.f}"><span class="fb">${s.to?s.f+' → '+s.to:s.f+' эт.'}</span><span><b>${esc(s.t)}</b>${esc(s.p)}</span></button></li>`).join('')+'</ol>';
+  }else if(S.to&&S.to===S.from)h+=`<h2>Вы уже здесь</h2><p class="sub">${esc(S.to.name)}</p><div class="row"><button class="btn" id="clr">Сбросить</button></div>`;
+  else if(S.to)h+=`<h2>${S.acc?'Без лестниц не дойти':'Маршрут не найден'}</h2><p class="sub">${esc(S.to.name)}: ${S.acc?'по плану сюда ведут только лестницы.':'на плане нет прохода.'}</p><div class="row">${S.acc?'<button class="btn" id="off">Показать путь по лестнице</button>':''}<button class="btn" id="clr">Сбросить</button></div>`;
+  else h+=`<h2>Куда идём?</h2><p class="sub">Коснитесь аудитории на карте. Сменить старт: коснитесь синей точки.</p><div class="row">${POP.map(k=>`<button class="chip" data-k="${k}"><i class="c" style="background:${CAT[byKey[k].cat][1]}"></i>${k==='dean'?'Деканат Р':k==='admission'?'Приёмная комиссия':byKey[k].name}</button>`).join('')}<button class="chip" data-k="@wc"><i class="c" style="background:${CAT.wc[1]}"></i>Ближайший туалет</button></div><div class="legend">${['A','E','I','O','P','K','L','adm'].map(c=>`<span><i class="c" style="background:${CAT[c][1]}"></i>${CAT[c][0]}</span>`).join('')}</div><p class="note">Карта построена по планам этажей УЛК. Расстояния и время примерные.</p>`;
+  $('sheet').className=S.to?'':'home';$('sheet').innerHTML=h;
 }
-const el2=$('sheet');el2.addEventListener('click',e=>{
-  const li=e.target.closest('li[data-f]');if(li){setFloor(+li.dataset.f);sheet();return}
-  const ch=e.target.closest('.chip');if(ch){const k=ch.dataset.k;if(k==='@wc')nearest('wc');else{S.to=PL.find(c=>c.key===k)&&N[PL.find(c=>c.key===k).nid];go()}return}
-  if(e.target.id==='grab'){el2.classList.toggle('big');return}if(e.target.id==='rev'){[S.from,S.to]=[S.to,S.from];go()}
-  if(e.target.id==='clr'){S.to=null;S.sel=null;go(S.from.f)}
+$('sheet').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.f)return setFloor(+b.dataset.f);
+  if(b.dataset.k==='@wc')return nearest('wc');
+  if(b.dataset.k){S.to=N[byKey[b.dataset.k].nid];return go()}
+  if(b.id==='stp'){S.steps=!S.steps;try{localStorage.setItem('cn-steps',S.steps?'1':'0')}catch(x){}sheet();$('sheet').scrollTop=0;$('stp').focus({preventScroll:true})}
+  if(b.id==='clr'){S.to=null;go()}
+  if(b.id==='off')$('acc').click();
 });
-$('acc').onclick=()=>{S.acc=!S.acc;$('acc').setAttribute('aria-pressed',S.acc);go(S.floor)};
-$('swap').onclick=()=>{if(S.to){[S.from,S.to]=[S.to,S.from];go()}};
+$('acc').onclick=()=>{S.acc=!S.acc;$('acc').setAttribute('aria-pressed',S.acc);go(S.route||S.to?0:S.floor)};
+$('swap').onclick=()=>{if(S.to){[S.from,S.to]=[S.to,S.from];go()}else toast('Сначала выберите, куда идти')};
 
-// ---------- search ----------
-const nm=s=>s.toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9]/g,'');
-const ALIAS={canteen:'еда обед кафе',read:'библиотека книги',foreign:'библиотека',polit:'библиотека',library:'библиотека книги',admission:'поступление абитуриент',dean:'деканат р',cnt2:'центр',enter:'вход выход',cloak:'куртка одежда'};
-function search(q){
-  const n=nm(q);if(!n)return [];
-  const res=[];
-  for(const c of PL){
-    const hay=nm(c.name+' '+(c.label||'')+' '+(c.cat!=='x'?CAT[c.cat][0]:'')+' '+(ALIAS[c.key]||''));
-    const lab=nm(c.label||'');
-    const sc=lab&&lab.startsWith(n)?0:hay.includes(n)?1:9;
-    if(sc<9)res.push([sc,c]);
-  }
-  if('туалет'.startsWith(n)||n==='wc')res.unshift([-1,{nid:'@wc',name:'Ближайший туалет',cat:'wc',f:'',label:'WC'}]);
-  return res.sort((a,b)=>a[0]-b[0]||(a[1].label||'').localeCompare(b[1].label||'')).slice(0,8).map(r=>r[1]);
+// ---------- поиск ----------
+const nm=s=>s.toLowerCase().replace(/ё/g,'е').replace(/a/g,'а').replace(/[^a-zа-я0-9]/g,'');
+const AL={canteen:'еда обед кафе буфет',read:'библиотека книги',foreign:'библиотека книги',polit:'библиотека книги',admission:'поступление абитуриент цоп',enter:'выход',cloak:'раздевалка куртка',525:'525'};
+const WC={nid:'@wc',name:'Ближайший туалет',cat:'wc',label:'WC'};
+function search(q,id){
+  const n=nm(q);if(!n)return (id==='from'?['enter',...POP]:POP).map(k=>byKey[k]).concat(id==='to'?WC:[]);
+  const r=[];
+  for(const c of PL){const l=nm(c.label),t=nm(c.name),s=l===n?0:l.startsWith(n)?1:t.startsWith(n)?2:nm(c.name+(c.label||'')+(c.cat==='x'?'':CAT[c.cat][0])+(AL[c.key]||'')).includes(n)?3:9;if(s<9)r.push([s,c])}
+  if(id==='to'&&('туалет'.startsWith(n)||'wc'.startsWith(n)))r.push([-1,WC]);
+  return r.sort((a,b)=>a[0]-b[0]||a[1].label.localeCompare(b[1].label,'ru',{numeric:true})).slice(0,12).map(i=>i[1]);
 }
 let act=null,list=[],ki=-1;
-function showSug(inp){
-  act=inp;list=search(inp.value);ki=-1;const s=$('sug');
-  if(!list.length){s.classList.remove('on');return}
-  s.style.top=(inp.closest('.field').offsetTop+50)+'px';
-  s.innerHTML=list.map((c,i)=>`<button data-i="${i}" role="option"><span class="sw" style="background:${CAT[c.cat][1]};color:${c.cat==='in'?'#fff':'#0D2242'}">${esc((c.label||'').slice(0,4))}</span><span class="sug-t"><b>${esc(c.name)}</b><small>${c.cat==='x'||c.cat==='wc'?(c.f?'Аудитория':'по маршруту от вас'):esc(CAT[c.cat][0])}</small></span><span class="fl">${c.f?c.f+' этаж':''}</span></button>`).join('');
-  s.classList.add('on');
+function sug(i){
+  act=i;list=search(i.value,i.id);ki=-1;const s=$('sug');s.style.top=(i.closest('.field').offsetTop+46)+'px';s.hidden=false;s.scrollTop=0;
+  s.innerHTML=list.length?list.map((c,j)=>`<button data-i="${j}" role="option" tabindex="-1"><span class="sw" style="background:${CAT[c.cat][1]};${c.cat==='x'?'color:var(--rxt)':''}">${/\d|WC/.test(c.label)?esc(c.label):''}</span><span class="st"><b>${esc(c.name)}</b>${c.cat==='x'||c.cat==='wc'||c.cat==='in'?'':`<small>${CAT[c.cat][0]}</small>`}</span><span class="fl">${c.f?c.f+' этаж':''}</span></button>`).join(''):'<p>В УЛК такого не нашлось. Проверьте номер.</p>';
 }
 function choose(c){
-  $('sug').classList.remove('on');
-  if(c.nid==='@wc'){act.blur();nearest('wc');return}
-  if(act.id==='from')S.from=N[c.nid];else S.to=N[c.nid];
-  act.blur();go();
+  const id=act.id;act.blur();
+  if(c.nid==='@wc')return nearest('wc');
+  S[id]=N[c.nid];if(id==='from'&&S.pick)setPick(false);go();
 }
 for(const id of ['from','to']){
   const i=$(id);
-  i.addEventListener('input',()=>showSug(i));
-  i.addEventListener('focus',()=>{i.select();if(i.value)showSug(i)});
+  // при касании поле сразу пустое: прежнее место видно подсказкой и вернётся, если ничего не выбрать
+  i.addEventListener('focus',()=>{const n=S[id];i.placeholder=n?'Было: '+short(n):id==='to'?'Номер аудитории или место':'Где вы сейчас?';i.value='';sug(i)});
+  i.addEventListener('input',()=>sug(i));
   i.addEventListener('keydown',e=>{
     const b=$('sug').querySelectorAll('button');
-    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();ki=(ki+(e.key==='ArrowDown'?1:-1)+b.length)%b.length;b.forEach((x,j)=>x.classList.toggle('k',j===ki))}
-    if(e.key==='Enter'&&list.length)choose(list[Math.max(0,ki)]);
-    if(e.key==='Escape'){$('sug').classList.remove('on');fields()}
+    if((e.key==='ArrowDown'||e.key==='ArrowUp')&&b.length){e.preventDefault();ki=(ki+(e.key==='ArrowDown'?1:-1)+b.length)%b.length;b.forEach((x,j)=>x.classList.toggle('k',j===ki));b[ki].scrollIntoView({block:'nearest'})}
+    if(e.key==='Enter'&&list.length&&(i.value||ki>=0))choose(list[Math.max(0,ki)]);
+    if(e.key==='Escape')i.blur();
   });
-  i.addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement!==i){$('sug').classList.remove('on');fields()}},150));
+  i.addEventListener('blur',()=>{if(act===i)$('sug').hidden=true;fields()});
 }
-$('sug').addEventListener('pointerdown',e=>e.preventDefault());
+$('sug').addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')e.preventDefault()});
+$('sug').addEventListener('mousedown',e=>e.preventDefault());
 $('sug').addEventListener('click',e=>{const b=e.target.closest('button');if(b)choose(list[+b.dataset.i])});
-function fields(){
-  const lab=n=>n?(n.cell.name+(n.cell.label&&!n.cell.name.includes(n.cell.label)?' '+n.cell.label:'')+' · '+n.f+' эт.'):'';
-  if(document.activeElement!==$('from'))$('from').value=S.from?(S.from.id==='1:enter'?'Вы здесь: главный вход':lab(S.from)):'';
-  if(document.activeElement!==$('to'))$('to').value=lab(S.to);
+const short=n=>n.name+', '+n.f+' этаж';
+function fields(){for(const id of ['from','to']){const i=$(id);if(document.activeElement===i)continue;i.value=S[id]?short(S[id]):'';i.placeholder=id==='to'?'Куда идём?':'Где вы сейчас?'}}
+
+// ---------- корпуса ----------
+function bld(g){
+  $('gk').hidden=!g;$('bG').setAttribute('aria-pressed',g);$('bU').setAttribute('aria-pressed',!g);
+  for(const i of ['find','map','sheet'])$(i).hidden=g;if(!g)view();
 }
+$('bG').onclick=()=>bld(true);$('bU').onclick=$('gkb').onclick=()=>bld(false);
 
-// ---------- QR points ----------
-const QR=[['1:enter','Главный вход','1 этаж, у турникетов'],['3:stB','Лестница Б','3 этаж, лестничная площадка'],['5:lift','Лифт','5 этаж, у дверей лифта'],['2:read','Читальный зал','2 этаж, у входа в библиотеку'],['4:stE','Лестница Д','4 этаж, у ЦНТТС']];
-const qrIcon=s=>{let h='',x=s;for(let i=0;i<25;i++){x=(x*1103515245+12345)&0x7fffffff;if(x%3)h+=`<rect x="${(i%5)*7+3}" y="${Math.floor(i/5)*7+3}" width="6" height="6"/>`}return `<svg viewBox="0 0 41 41"><rect width="41" height="41" rx="6" fill="var(--navy)"/><g fill="#fff">${h}</g></svg>`};
-$('qrl').innerHTML=QR.map(([id,t,d],i)=>`<button class="qr" data-n="${id}">${qrIcon(i+7)}<span><b>${t}</b><small>${d}</small></span></button>`).join('');
-$('qrb').onclick=()=>$('dlg').classList.add('on');
-$('qrx').onclick=()=>$('dlg').classList.remove('on');
-$('dlg').addEventListener('click',e=>{if(e.target.id==='dlg')$('dlg').classList.remove('on');const b=e.target.closest('.qr');if(b){S.from=N[b.dataset.n];$('dlg').classList.remove('on');go(S.from.f)}});
-
-// ---------- hash links: #qr-stB3 sets the start, #to-411 sets the destination ----------
-function fromHash(){
-  const m=location.hash.match(/^#(qr|to)-([A-Za-z0-9]+)$/);if(!m)return false;
-  const c=byHk[m[2]];if(!c)return false;
-  if(m[1]==='qr')S.from=N[c.nid];else S.to=N[c.nid];return true;
+// ссылки для QR-табличек: #qr-stM3 — «я у центральной лестницы на 3 этаже», #to-411 — цель
+function fromHash(h){const m=(h||location.hash).match(/^#?(qr|to)-([\w-]+)$/),c=m&&byKey[m[2]];if(!c)return;S[m[1]==='qr'?'from':'to']=N[c.nid]}
+addEventListener('hashchange',()=>{fromHash();go()});
+// сканер: в Telegram родной, в браузере камера страницы
+function scanned(text){
+  const m=/(?:^|[#=])qr-([\w-]+)$/.exec(String(text).trim()),c=m&&byKey[m[1]];
+  if(!c)return false;
+  if(S.pick)setPick(false);
+  S.from=N[c.nid];if(S.to===S.from)S.to=null;go();
+  if(!S.route){const n=S.from;fit(n.x-120,n.y-120,n.x+120,n.y+120)}
+  toast('Вы здесь: '+short(S.from));buzz();return true;
 }
-addEventListener('hashchange',()=>{if(fromHash())go()});
+const BAD='Это не QR-код навигатора';
+let stream=null;
+function camOff(){stream?.getTracks().forEach(t=>t.stop());stream=null;$('cam').hidden=true}
+async function camOn(){
+  if(!navigator.mediaDevices?.getUserMedia)return toast('Камера здесь недоступна. Укажите место на карте');
+  const v=$('cam').querySelector('video'),msg=$('cam').querySelector('p');
+  $('cam').hidden=false;msg.textContent='Включаю камеру…';
+  try{
+    const [st]=await Promise.all([navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}),window.jsQR||new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';s.onload=ok;s.onerror=()=>no(new Error('lib'));document.head.appendChild(s)})]);
+    if($('cam').hidden){st.getTracks().forEach(t=>t.stop());return}
+    stream=st;v.srcObject=st;await v.play();
+  }catch(e){camOff();return toast(e.name==='NotAllowedError'?'Разрешите доступ к камере и попробуйте снова':'Не получилось включить камеру')}
+  msg.textContent='Наведите камеру на QR-код у двери';
+  const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+  const tick=()=>{
+    if(!stream)return;
+    if(v.videoWidth){
+      const k=Math.min(1,640/Math.max(v.videoWidth,v.videoHeight));cv.width=v.videoWidth*k;cv.height=v.videoHeight*k;cx.drawImage(v,0,0,cv.width,cv.height);
+      const q=jsQR(cx.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height);
+      if(q&&q.data){if(byKey[(/(?:^|[#=])qr-([\w-]+)$/.exec(q.data.trim())||[])[1]]){camOff();scanned(q.data);return}msg.textContent=BAD}
+    }
+    setTimeout(tick,120);
+  };tick();
+}
+$('camx').onclick=camOff;
+$('scan').onclick=()=>{
+  const t=tg();
+  if(t?.showScanQrPopup&&t.isVersionAtLeast?.('6.4')&&/^(ios|android)/.test(t.platform)){
+    try{t.showScanQrPopup({text:'Наведите камеру на QR-код у двери'},x=>{if(scanned(x))return true;toast(BAD);return true});return}catch(e){}
+  }
+  camOn();
+};
 
-// ---------- Telegram Mini App ----------
 function tgInit(){
-  const t=tg();if(!t)return;
-  try{t.ready();t.expand();t.setHeaderColor&&t.setHeaderColor('#0D2242');t.setBackgroundColor&&t.setBackgroundColor('#0D2242');
-    if(t.colorScheme)document.documentElement.dataset.theme=t.colorScheme;
-    const sp=t.initDataUnsafe&&t.initDataUnsafe.start_param;if(sp){location.hash=sp}}catch(e){}
+  const t=tg();if(!t||!t.initData&&t.platform==='unknown')return;
+  try{t.ready();t.expand();t.disableVerticalSwipes?.();t.setHeaderColor?.('#0D2242');t.setBackgroundColor?.('#0D2242');
+    const th=()=>{if(t.colorScheme)document.documentElement.dataset.theme=t.colorScheme};th();t.onEvent?.('themeChanged',th);
+    const sp=t.initDataUnsafe?.start_param;if(sp){fromHash(sp);go()}}catch(e){}
 }
-if(!/claude\.ai|claudeusercontent/.test(location.host)){const s=document.createElement('script');s.src='https://telegram.org/js/telegram-web-app.js';s.onload=tgInit;document.head.appendChild(s)}
-
-// start mid-use: a route from the main entrance to the faculty R deanery
-if(!fromHash()){S.to=N['4:dean']}
-go(1);
+if(!/claude/.test(location.host)){const s=document.createElement('script');s.src='https://telegram.org/js/telegram-web-app.js';s.onload=tgInit;document.head.appendChild(s)}
+fromHash();go();
+window.__cn={N,PL,cells,dijkstra,build,S,go,scanned,byKey}; // для проверки маршрутов
 }
 </script>
 </body>
